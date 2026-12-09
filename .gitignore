@@ -7,7 +7,10 @@ dist/
 .env.*.local
 apps/server/prisma/dev.db
 apps/server/prisma/dev.db-journal
-apps/server/uploads/
+# 用户上传的图片不入库，但保留演示用的种子图
+apps/server/uploads/*
+!apps/server/uploads/seed/
+!apps/server/uploads/seed/**
 apps/miniprogram/dist/
 apps/miniprogram/src/uni_modules/**/node_modules
 unpackage/
