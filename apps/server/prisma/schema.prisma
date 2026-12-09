@@ -1,0 +1,309 @@
+// 家庭点菜 - 数据模型
+// 本地开发默认 SQLite（零依赖，开箱即跑）。
+// 生产环境推荐 MySQL 8（微信云托管 / 腾讯云），切换方式见 README 与 docs/deployment.md。
+// 注意：为保证 SQLite / MySQL / PostgreSQL 三端兼容，本 Schema 不使用 enum 与 Json 类型，
+// 状态类字段统一使用 String，取值由 @family-menu/shared 中的常量约束。
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  openid    String   @unique
+  unionid   String?
+  nickname  String?
+  avatarUrl String?
+  status    String   @default("ACTIVE") // ACTIVE | DISABLED
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  memberships         FamilyMember[]
+  createdDishes       Dish[]             @relation("DishCreator")
+  createdMeals        Meal[]             @relation("MealCreator")
+  selections          MealSelection[]    @relation("SelectionOwner")
+  operatedSelections  MealSelection[]    @relation("SelectionOperator")
+  participants        MealParticipant[]
+  createdInvites      FamilyInvite[]
+  auditLogs           AuditLog[]
+
+  @@map("users")
+}
+
+model Family {
+  id           String   @id @default(uuid())
+  name         String
+  avatarUrl    String?
+  announcement String?
+  ownerUserId  String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  members    FamilyMember[]
+  invites    FamilyInvite[]
+  categories DishCategory[]
+  dishes     Dish[]
+  meals      Meal[]
+
+  @@map("families")
+}
+
+model FamilyMember {
+  id        String   @id @default(uuid())
+  familyId  String
+  userId    String
+  role      String   @default("MEMBER") // OWNER | ADMIN | MEMBER | VIEWER
+  status    String   @default("ACTIVE") // ACTIVE | LEFT | REMOVED
+  joinedAt  DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([familyId, userId])
+  @@index([familyId, status])
+  @@index([userId])
+  @@map("family_members")
+}
+
+model FamilyInvite {
+  id        String   @id @default(uuid())
+  familyId  String
+  codeHash  String   @unique
+  createdBy String
+  expiresAt DateTime
+  maxUses   Int      @default(20)
+  usedCount Int      @default(0)
+  status    String   @default("ACTIVE") // ACTIVE | EXPIRED | DISABLED
+  createdAt DateTime @default(now())
+
+  family  Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  creator User   @relation(fields: [createdBy], references: [id])
+
+  @@index([familyId, status])
+  @@map("family_invites")
+}
+
+model DishCategory {
+  id        String   @id @default(uuid())
+  familyId  String
+  name      String
+  icon      String?
+  color     String?
+  sortOrder Int      @default(0)
+  isDefault Boolean  @default(false)
+  status    String   @default("ACTIVE") // ACTIVE | DISABLED
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  dishes Dish[]
+
+  @@unique([familyId, name])
+  @@index([familyId, sortOrder])
+  @@map("dish_categories")
+}
+
+model Dish {
+  id             String    @id @default(uuid())
+  familyId       String
+  categoryId     String
+  name           String
+  coverImage     String?
+  description    String?
+  dishType       String    @default("MEAT") // MEAT | VEGETABLE | SOUP | STAPLE | DESSERT | DRINK | OTHER
+  difficulty     String    @default("EASY") // EASY | MEDIUM | HARD
+  cookingMinutes Int       @default(20)
+  suitablePeople Int       @default(2)
+  spicyLevel     String    @default("NONE") // NONE | MILD | MEDIUM | HOT
+  status         String    @default("ACTIVE") // ACTIVE | DISABLED | DELETED
+  createdBy      String
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  deletedAt      DateTime?
+
+  family      Family           @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  category    DishCategory     @relation(fields: [categoryId], references: [id])
+  creator     User             @relation("DishCreator", fields: [createdBy], references: [id])
+  images      DishImage[]
+  ingredients DishIngredient[]
+  steps       DishStep[]
+  mealDishes  MealDish[]
+  selections  MealSelection[]
+
+  @@index([familyId, status])
+  @@index([familyId, categoryId, status])
+  @@index([familyId, name])
+  @@map("dishes")
+}
+
+model DishImage {
+  id        String   @id @default(uuid())
+  dishId    String
+  familyId  String
+  imageUrl  String
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  dish Dish @relation(fields: [dishId], references: [id], onDelete: Cascade)
+
+  @@index([dishId])
+  @@map("dish_images")
+}
+
+model DishIngredient {
+  id       String  @id @default(uuid())
+  dishId   String
+  name     String
+  quantity String?
+  unit     String?
+  note     String?
+  sortOrder Int    @default(0)
+
+  dish Dish @relation(fields: [dishId], references: [id], onDelete: Cascade)
+
+  @@index([dishId])
+  @@map("dish_ingredients")
+}
+
+model DishStep {
+  id          String  @id @default(uuid())
+  dishId      String
+  stepNo      Int     @default(1)
+  description String
+  imageUrl    String?
+
+  dish Dish @relation(fields: [dishId], references: [id], onDelete: Cascade)
+
+  @@index([dishId])
+  @@map("dish_steps")
+}
+
+model Meal {
+  id          String    @id @default(uuid())
+  familyId    String
+  title       String
+  mealType    String    @default("DINNER") // BREAKFAST | LUNCH | DINNER | PARTY | CUSTOM
+  mealDate    DateTime
+  mealTime    String?   // HH:mm
+  location    String?
+  deadlineAt  DateTime?
+  description String?
+  status      String    @default("DRAFT") // DRAFT | OPEN | CLOSED | CONFIRMED | COMPLETED | CANCELLED
+  maxPerDish  Int       @default(20)
+  maxDishes   Int?
+  showOthers  Boolean   @default(true)
+  cancelReason String?
+  createdBy   String
+  confirmedBy String?
+  confirmedAt DateTime?
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  family       Family            @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  creator      User              @relation("MealCreator", fields: [createdBy], references: [id])
+  participants MealParticipant[]
+  selections   MealSelection[]
+  mealDishes   MealDish[]
+  snapshots    MealDishSnapshot[]
+
+  @@index([familyId, status, mealDate])
+  @@index([familyId, mealDate])
+  @@map("meals")
+}
+
+model MealParticipant {
+  id       String   @id @default(uuid())
+  mealId   String
+  familyId String
+  userId   String
+  status   String   @default("JOINED") // INVITED | JOINED | DECLINED
+  joinedAt DateTime @default(now())
+
+  meal Meal @relation(fields: [mealId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([mealId, userId])
+  @@index([mealId])
+  @@map("meal_participants")
+}
+
+model MealDish {
+  id        String   @id @default(uuid())
+  mealId    String
+  familyId  String
+  dishId    String
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  meal Meal @relation(fields: [mealId], references: [id], onDelete: Cascade)
+  dish Dish @relation(fields: [dishId], references: [id], onDelete: Cascade)
+
+  @@unique([mealId, dishId])
+  @@index([mealId])
+  @@map("meal_dishes")
+}
+
+model MealSelection {
+  id        String   @id @default(uuid())
+  mealId    String
+  familyId  String
+  userId    String
+  dishId    String
+  quantity  Int      @default(1)
+  note      String?
+  createdBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  meal     Meal @relation(fields: [mealId], references: [id], onDelete: Cascade)
+  user     User @relation("SelectionOwner", fields: [userId], references: [id], onDelete: Cascade)
+  operator User @relation("SelectionOperator", fields: [createdBy], references: [id])
+  dish     Dish @relation(fields: [dishId], references: [id])
+
+  @@unique([mealId, userId, dishId])
+  @@index([mealId])
+  @@index([mealId, userId])
+  @@map("meal_selections")
+}
+
+model MealDishSnapshot {
+  id            String   @id @default(uuid())
+  mealId        String
+  dishId        String?
+  dishName      String
+  coverImage    String?
+  categoryName  String?
+  finalQuantity Int      @default(1)
+  noteSummary   String?
+  createdAt     DateTime @default(now())
+
+  meal Meal @relation(fields: [mealId], references: [id], onDelete: Cascade)
+
+  @@index([mealId])
+  @@map("meal_dish_snapshots")
+}
+
+model AuditLog {
+  id          String   @id @default(uuid())
+  actorUserId String?
+  familyId    String?
+  action      String
+  targetType  String?
+  targetId    String?
+  metadata    String?
+  createdAt   DateTime @default(now())
+
+  actor User? @relation(fields: [actorUserId], references: [id])
+
+  @@index([familyId, createdAt])
+  @@index([action])
+  @@map("audit_logs")
+}

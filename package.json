@@ -1,0 +1,17 @@
+{
+  "name": "family-menu",
+  "version": "1.0.0",
+  "private": true,
+  "description": "家庭点菜微信小程序 - 全栈 Monorepo",
+  "scripts": {
+    "dev:server": "pnpm --filter @family-menu/server start:dev",
+    "dev:mp": "pnpm --filter @family-menu/miniprogram dev:mp-weixin",
+    "dev:h5": "pnpm --filter @family-menu/miniprogram dev:h5",
+    "build:server": "pnpm --filter @family-menu/server build",
+    "build:mp": "pnpm --filter @family-menu/miniprogram build:mp-weixin",
+    "build:h5": "pnpm --filter @family-menu/miniprogram build:h5",
+    "db:push": "pnpm --filter @family-menu/server db:push",
+    "db:seed": "pnpm --filter @family-menu/server db:seed",
+    "setup": "pnpm install && pnpm --filter @family-menu/server db:push && pnpm --filter @family-menu/server db:seed"
+  }
+}

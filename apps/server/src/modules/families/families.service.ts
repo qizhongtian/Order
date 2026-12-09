@@ -1,0 +1,480 @@
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { createHmac, randomInt } from 'crypto';
+import { DEFAULT_CATEGORIES } from '../../common/constants';
+import { AuditService } from '../../common/services/audit.service';
+import { FamilyAccessService } from '../../common/services/family-access.service';
+import { PrismaService } from '../../prisma/prisma.service';
+import {
+  CreateFamilyDto,
+  JoinFamilyDto,
+  TransferOwnerDto,
+  UpdateFamilyDto,
+  UpdateMemberDto,
+} from './dto/family.dto';
+
+const CODE_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+const INVITE_TTL_HOURS = 48;
+const INVITE_MAX_USES = 20;
+
+@Injectable()
+export class FamiliesService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly access: FamilyAccessService,
+    private readonly audit: AuditService,
+    private readonly config: ConfigService,
+  ) {}
+
+  /** 创建家庭：创建者自动成为 OWNER，同时初始化默认分类 */
+  async create(userId: string, dto: CreateFamilyDto) {
+    const family = await this.prisma.$transaction(async (tx) => {
+      return tx.family.create({
+        data: {
+          name: dto.name.trim(),
+          avatarUrl: dto.avatarUrl || null,
+          ownerUserId: userId,
+          members: { create: { userId, role: 'OWNER' } },
+          categories: {
+            create: DEFAULT_CATEGORIES.map((c, index) => ({
+              name: c.name,
+              icon: c.icon,
+              color: c.color,
+              sortOrder: index,
+              isDefault: true,
+            })),
+          },
+        },
+      });
+    });
+
+    await this.audit.log({
+      actorUserId: userId,
+      familyId: family.id,
+      action: 'FAMILY_CREATED',
+      targetType: 'FAMILY',
+      targetId: family.id,
+      metadata: { name: family.name },
+    });
+
+    return { id: family.id, name: family.name, role: 'OWNER' };
+  }
+
+  async listMine(userId: string) {
+    const memberships = await this.prisma.familyMember.findMany({
+      where: { userId, status: 'ACTIVE' },
+      include: {
+        family: {
+          include: {
+            _count: {
+              select: {
+                members: { where: { status: 'ACTIVE' } },
+                dishes: { where: { status: 'ACTIVE' } },
+              },
+            },
+          },
+        },
+      },
+      orderBy: { joinedAt: 'asc' },
+    });
+
+    return memberships.map((m) => ({
+      id: m.family.id,
+      name: m.family.name,
+      avatarUrl: m.family.avatarUrl,
+      announcement: m.family.announcement,
+      role: m.role,
+      memberCount: m.family._count.members,
+      dishCount: m.family._count.dishes,
+    }));
+  }
+
+  async detail(familyId: string, userId: string) {
+    const member = await this.access.assertMember(familyId, userId);
+    const family = await this.prisma.family.findUnique({
+      where: { id: familyId },
+      include: {
+        _count: {
+          select: {
+            members: { where: { status: 'ACTIVE' } },
+            dishes: { where: { status: 'ACTIVE' } },
+            meals: true,
+          },
+        },
+      },
+    });
+    if (!family) throw new NotFoundException('家庭不存在');
+
+    return {
+      id: family.id,
+      name: family.name,
+      avatarUrl: family.avatarUrl,
+      announcement: family.announcement,
+      ownerUserId: family.ownerUserId,
+      myRole: member.role,
+      memberCount: family._count.members,
+      dishCount: family._count.dishes,
+      mealCount: family._count.meals,
+      createdAt: family.createdAt,
+    };
+  }
+
+  async update(familyId: string, userId: string, dto: UpdateFamilyDto) {
+    await this.access.assertAdmin(familyId, userId);
+    const family = await this.prisma.family.update({
+      where: { id: familyId },
+      data: {
+        name: dto.name?.trim(),
+        avatarUrl: dto.avatarUrl,
+        announcement: dto.announcement,
+      },
+    });
+    await this.audit.log({
+      actorUserId: userId,
+      familyId,
+      action: 'FAMILY_UPDATED',
+      targetType: 'FAMILY',
+      targetId: familyId,
+      metadata: { fields: Object.keys(dto) },
+    });
+    return { id: family.id, name: family.name };
+  }
+
+  async members(familyId: string, userId: string) {
+    await this.access.assertMember(familyId, userId);
+    const members = await this.prisma.familyMember.findMany({
+      where: { familyId, status: 'ACTIVE' },
+      include: { user: { select: { id: true, nickname: true, avatarUrl: true } } },
+      orderBy: [{ role: 'asc' }, { joinedAt: 'asc' }],
+    });
+    return members.map((m) => ({
+      memberId: m.id,
+      userId: m.userId,
+      nickname: m.user.nickname || '家人',
+      avatarUrl: m.user.avatarUrl,
+      role: m.role,
+      joinedAt: m.joinedAt,
+    }));
+  }
+
+  /** 生成邀请码：每次生成都会让旧邀请码失效，明文只返回一次 */
+  async createInvite(familyId: string, userId: string) {
+    await this.access.assertAdmin(familyId, userId);
+
+    const code = Array.from({ length: 8 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('');
+    const codeHash = this.hashCode(code);
+    const expiresAt = new Date(Date.now() + INVITE_TTL_HOURS * 3600 * 1000);
+
+    await this.prisma.$transaction([
+      this.prisma.familyInvite.updateMany({
+        where: { familyId, status: 'ACTIVE' },
+        data: { status: 'DISABLED' },
+      }),
+      this.prisma.familyInvite.create({
+        data: {
+          familyId,
+          codeHash,
+          createdBy: userId,
+          expiresAt,
+          maxUses: INVITE_MAX_USES,
+        },
+      }),
+    ]);
+
+    await this.audit.log({
+      actorUserId: userId,
+      familyId,
+      action: 'INVITE_CREATED',
+      targetType: 'FAMILY',
+      targetId: familyId,
+    });
+
+    return { code, expiresAt, maxUses: INVITE_MAX_USES };
+  }
+
+  async join(userId: string, dto: JoinFamilyDto) {
+    const code = dto.code.trim().toUpperCase();
+    const invite = await this.prisma.familyInvite.findUnique({
+      where: { codeHash: this.hashCode(code) },
+      include: { family: { select: { id: true, name: true } } },
+    });
+
+    if (!invite) throw new BadRequestException('邀请码不正确');
+    if (invite.status !== 'ACTIVE') throw new BadRequestException('邀请码已失效，请让家人重新生成');
+    if (invite.expiresAt.getTime() < Date.now()) {
+      await this.prisma.familyInvite.update({
+        where: { id: invite.id },
+        data: { status: 'EXPIRED' },
+      });
+      throw new BadRequestException('邀请码已过期');
+    }
+    if (invite.usedCount >= invite.maxUses) throw new BadRequestException('邀请码使用次数已达上限');
+
+    const existing = await this.access.getMembership(invite.familyId, userId);
+    if (existing && existing.status === 'ACTIVE') {
+      return { familyId: invite.familyId, name: invite.family.name, alreadyJoined: true };
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      if (existing) {
+        await tx.familyMember.update({
+          where: { id: existing.id },
+          data: { status: 'ACTIVE', role: 'MEMBER', joinedAt: new Date() },
+        });
+      } else {
+        await tx.familyMember.create({
+          data: { familyId: invite.familyId, userId, role: 'MEMBER' },
+        });
+      }
+      await tx.familyInvite.update({
+        where: { id: invite.id },
+        data: { usedCount: { increment: 1 } },
+      });
+    });
+
+    await this.audit.log({
+      actorUserId: userId,
+      familyId: invite.familyId,
+      action: 'MEMBER_JOINED',
+      targetType: 'FAMILY',
+      targetId: invite.familyId,
+    });
+
+    return { familyId: invite.familyId, name: invite.family.name, alreadyJoined: false };
+  }
+
+  async updateMember(
+    familyId: string,
+    actorId: string,
+    memberId: string,
+    dto: UpdateMemberDto,
+  ) {
+    const actor = await this.access.assertAdmin(familyId, actorId);
+    const target = await this.prisma.familyMember.findUnique({ where: { id: memberId } });
+    if (!target || target.familyId !== familyId) throw new NotFoundException('成员不存在');
+    if (target.role === 'OWNER') throw new ForbiddenException('不能修改家庭所有者的角色');
+    if (target.userId === actorId) throw new ForbiddenException('不能修改自己的角色');
+    // 只有 OWNER 可以设置管理员
+    if (dto.role === 'ADMIN' && actor.role !== 'OWNER') {
+      throw new ForbiddenException('只有家庭所有者可以设置管理员');
+    }
+
+    await this.prisma.familyMember.update({
+      where: { id: memberId },
+      data: { role: dto.role },
+    });
+    await this.audit.log({
+      actorUserId: actorId,
+      familyId,
+      action: 'MEMBER_ROLE_CHANGED',
+      targetType: 'MEMBER',
+      targetId: memberId,
+      metadata: { from: target.role, to: dto.role },
+    });
+    return { memberId, role: dto.role };
+  }
+
+  async removeMember(familyId: string, actorId: string, memberId: string) {
+    const actor = await this.access.assertMember(familyId, actorId);
+    const target = await this.prisma.familyMember.findUnique({ where: { id: memberId } });
+    if (!target || target.familyId !== familyId) throw new NotFoundException('成员不存在');
+
+    const isSelf = target.userId === actorId;
+    if (isSelf) {
+      if (target.role === 'OWNER') {
+        throw new BadRequestException('家庭所有者需先移交所有权才能退出');
+      }
+    } else {
+      if (actor.role !== 'OWNER' && actor.role !== 'ADMIN') {
+        throw new ForbiddenException('没有权限移除成员');
+      }
+      if (target.role === 'OWNER') throw new ForbiddenException('不能移除家庭所有者');
+      if (target.role === 'ADMIN' && actor.role !== 'OWNER') {
+        throw new ForbiddenException('只有家庭所有者可以移除管理员');
+      }
+    }
+
+    await this.prisma.familyMember.update({
+      where: { id: memberId },
+      data: { status: isSelf ? 'LEFT' : 'REMOVED' },
+    });
+    await this.audit.log({
+      actorUserId: actorId,
+      familyId,
+      action: isSelf ? 'MEMBER_LEFT' : 'MEMBER_REMOVED',
+      targetType: 'MEMBER',
+      targetId: memberId,
+    });
+    return { success: true };
+  }
+
+  async transferOwner(familyId: string, actorId: string, dto: TransferOwnerDto) {
+    await this.access.assertOwner(familyId, actorId);
+    const target = await this.prisma.familyMember.findUnique({ where: { id: dto.memberId } });
+    if (!target || target.familyId !== familyId || target.status !== 'ACTIVE') {
+      throw new NotFoundException('成员不存在');
+    }
+    if (target.userId === actorId) throw new BadRequestException('你已经是家庭所有者');
+
+    await this.prisma.$transaction([
+      this.prisma.familyMember.update({
+        where: { familyId_userId: { familyId, userId: actorId } },
+        data: { role: 'ADMIN' },
+      }),
+      this.prisma.familyMember.update({
+        where: { id: target.id },
+        data: { role: 'OWNER' },
+      }),
+      this.prisma.family.update({
+        where: { id: familyId },
+        data: { ownerUserId: target.userId },
+      }),
+    ]);
+
+    await this.audit.log({
+      actorUserId: actorId,
+      familyId,
+      action: 'OWNER_TRANSFERRED',
+      targetType: 'MEMBER',
+      targetId: target.id,
+      metadata: { toUserId: target.userId },
+    });
+    return { success: true };
+  }
+
+  /** 首页聚合数据：一次请求拿全，减少小程序端往返 */
+  async home(familyId: string, userId: string) {
+    const member = await this.access.assertMember(familyId, userId);
+
+    const [family, members, activeMeals, recentMeals, recommendDishes, recentDishIds] =
+      await Promise.all([
+        this.prisma.family.findUnique({ where: { id: familyId } }),
+        this.prisma.familyMember.findMany({
+          where: { familyId, status: 'ACTIVE' },
+          include: { user: { select: { id: true, nickname: true, avatarUrl: true } } },
+          orderBy: { joinedAt: 'asc' },
+          take: 8,
+        }),
+        this.prisma.meal.findMany({
+          where: { familyId, status: { in: ['OPEN', 'CLOSED', 'DRAFT'] } },
+          orderBy: [{ status: 'asc' }, { deadlineAt: 'asc' }],
+          take: 3,
+          include: {
+            _count: {
+              select: {
+                selections: true,
+                participants: true,
+                mealDishes: true,
+                snapshots: true,
+              },
+            },
+            creator: { select: { nickname: true, avatarUrl: true } },
+          },
+        }),
+        this.prisma.meal.findMany({
+          where: { familyId, status: { in: ['CONFIRMED', 'COMPLETED'] } },
+          orderBy: { mealDate: 'desc' },
+          take: 3,
+          include: { _count: { select: { snapshots: true } } },
+        }),
+        this.prisma.dish.findMany({
+          where: { familyId, status: 'ACTIVE' },
+          orderBy: { updatedAt: 'desc' },
+          take: 8,
+          include: { category: { select: { name: true } } },
+        }),
+        this.prisma.mealSelection.groupBy({
+          by: ['dishId'],
+          where: {
+            familyId,
+            meal: { status: { in: ['CONFIRMED', 'COMPLETED'] } },
+          },
+          _count: { dishId: true },
+          orderBy: { _count: { dishId: 'desc' } },
+          take: 6,
+        }),
+      ]);
+
+    const recentDishes = recentDishIds.length
+      ? await this.prisma.dish.findMany({
+          where: { id: { in: recentDishIds.map((r) => r.dishId) }, status: 'ACTIVE' },
+          include: { category: { select: { name: true } } },
+        })
+      : [];
+
+    const myCounts = activeMeals.length
+      ? await this.prisma.mealSelection.groupBy({
+          by: ['mealId'],
+          where: { mealId: { in: activeMeals.map((m) => m.id) }, userId },
+          _count: { dishId: true },
+          _sum: { quantity: true },
+        })
+      : [];
+
+    const orderedRecent = recentDishIds
+      .map((r) => recentDishes.find((d) => d.id === r.dishId))
+      .filter(Boolean);
+
+    return {
+      family: {
+        id: family.id,
+        name: family.name,
+        avatarUrl: family.avatarUrl,
+        announcement: family.announcement,
+        myRole: member.role,
+      },
+      members: members.map((m) => ({
+        userId: m.userId,
+        nickname: m.user.nickname || '家人',
+        avatarUrl: m.user.avatarUrl,
+        role: m.role,
+      })),
+      activeMeals: activeMeals.map((meal) => ({
+        id: meal.id,
+        title: meal.title,
+        mealType: meal.mealType,
+        mealDate: meal.mealDate,
+        mealTime: meal.mealTime,
+        deadlineAt: meal.deadlineAt,
+        status: meal.status,
+        selectionCount: meal._count.selections,
+        participantCount: meal._count.participants,
+        dishCount: meal._count.snapshots || meal._count.mealDishes,
+        myDishCount: myCounts.find((c) => c.mealId === meal.id)?._count.dishId || 0,
+        myQuantity: myCounts.find((c) => c.mealId === meal.id)?._sum.quantity || 0,
+        creatorName: meal.creator.nickname || '家人',
+      })),
+      recentMeals: recentMeals.map((meal) => ({
+        id: meal.id,
+        title: meal.title,
+        mealDate: meal.mealDate,
+        status: meal.status,
+        dishCount: meal._count.snapshots,
+      })),
+      recommendDishes: recommendDishes.map((dish) => this.toDishCard(dish)),
+      recentDishes: orderedRecent.map((dish: any) => this.toDishCard(dish)),
+    };
+  }
+
+  private toDishCard(dish: any) {
+    return {
+      id: dish.id,
+      name: dish.name,
+      coverImage: dish.coverImage,
+      dishType: dish.dishType,
+      spicyLevel: dish.spicyLevel,
+      cookingMinutes: dish.cookingMinutes,
+      categoryName: dish.category?.name || null,
+    };
+  }
+
+  private hashCode(code: string): string {
+    const secret = this.config.get<string>('JWT_SECRET') || 'family-menu';
+    return createHmac('sha256', secret).update(code).digest('hex');
+  }
+}

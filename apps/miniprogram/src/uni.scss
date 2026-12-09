@@ -1,0 +1,32 @@
+/* uni-app 全局 SCSS 变量，所有页面自动可用 */
+
+/* 色彩 */
+$c-bg: #fff9f2;
+$c-card: #ffffff;
+$c-primary: #f27a45;
+$c-primary-soft: #fff0e7;
+$c-text: #2d2926;
+$c-text-sub: #8c8179;
+$c-text-light: #b3a79e;
+$c-line: #f0e8e0;
+$c-success: #4d9b72;
+$c-success-soft: #eaf4ee;
+$c-warning: #e5a13a;
+$c-warning-soft: #fdf3e2;
+$c-danger: #d95c52;
+$c-danger-soft: #fdecea;
+
+/* 圆角 */
+$r-lg: 32rpx;
+$r-md: 24rpx;
+$r-sm: 16rpx;
+$r-pill: 999rpx;
+
+/* 间距 */
+$gap-page: 32rpx;
+$gap-card: 24rpx;
+$gap-block: 40rpx;
+
+/* 阴影 */
+$shadow-card: 0 8rpx 32rpx rgba(45, 41, 38, 0.05);
+$shadow-float: 0 12rpx 40rpx rgba(242, 122, 69, 0.28);
