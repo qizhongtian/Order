@@ -1,4 +1,4 @@
-# 家庭点菜 · 微信小程序（全栈）
+# 今天吃什么 · 微信小程序（全栈）
 
 家庭内部使用的多人协作点菜工具：一起维护菜谱、发起点菜、查看每个人想吃什么、生成菜单汇总。
 不含支付、外卖、骑手等复杂功能，专注「今天吃什么」这一件事。
@@ -22,7 +22,8 @@
 | --- | --- | --- |
 | ![](docs/screenshots/04-summary.png) | ![](docs/screenshots/05-mine.png) | ![](docs/screenshots/06-setup.png) |
 
-> 截图来自 H5 预览通道（与小程序共用同一套 Vue 页面），菜品图为项目内置的占位插画。
+> 截图来自 H5 预览通道（与小程序共用同一套 Vue 页面），由 `scripts/shot.mjs` 在 390×844 视口下自动截取；
+> 菜品图为项目内置的占位插画。
 
 ## 目录结构
 
@@ -47,7 +48,7 @@ Order/
 │        └─ utils/format.ts    状态、日期、配色等展示逻辑
 ├─ deploy/                    Dockerfile、compose、Nginx、生产环境变量模板
 ├─ docs/                      部署方案与接口说明
-└─ scripts/                   资源生成、接口冒烟测试
+└─ scripts/                   资源生成、冒烟测试、H5 预览与截图、一键启动脚本
 ```
 
 ## 快速开始
@@ -67,21 +68,33 @@ pnpm dev:server
 pnpm build:mp
 ```
 
-小程序产物在 `apps/miniprogram/dist/build/mp-weixin`，用微信开发者工具「导入项目」选择这个目录即可。
-首次打开请勾选**详情 → 本地设置 → 不校验合法域名、web-view、TLS 版本以及 HTTPS 证书**。
+### 一键跑起来（推荐）
+
+双击项目根目录的 **`scripts/start-mp.bat`**：脚本会检查（必要时拉起）服务端、必要时重新构建小程序，
+再调用微信开发者工具打开项目。
+
+> 命令行打开项目要求 `appid` 是**真实 AppID**。没有 AppID 时（`touristappid`）命令行会报
+> `不存在此 AppID`，此时脚本会把开发者工具启动起来并提示路径，手动「导入项目」并选择
+> **测试号 / 无 AppID** 即可。
+
+手动方式也一样：小程序产物在 `apps/miniprogram/dist/build/mp-weixin`，
+用开发者工具「导入项目」选择这个目录即可。
+首次打开请确认**详情 → 本地设置 → 不校验合法域名、web-view、TLS 版本以及 HTTPS 证书**已勾选
+（构建产物里的 `project.config.json` 已预置 `urlCheck: false`，一般无需再改）。
 
 开发时也可以用 `pnpm dev:mp` 监听编译，改代码后开发者工具会自动刷新。
+
+> 没有 AppID 时 `manifest.json` 里的 `appid` 保持 `touristappid` 即可（游客模式），
+> 本地调试登录走 `devId` 模拟，不依赖 `code2session`。
 
 想在浏览器里快速看页面效果（不装开发者工具也行）：
 
 ```bash
-pnpm build:h5            # 产物在 apps/miniprogram/dist/build/h5
-# 起一个静态服务器指向该目录，例如：
-python -m http.server 8080 --directory apps/miniprogram/dist/build/h5
+pnpm build:h5
+node scripts/preview-h5.mjs 5174   # 打开 http://localhost:5174
 ```
 
-浏览器打开 `http://localhost:8080` 即可。H5 与小程序共用同一套页面代码，调样式很方便，
-但最终上线仍以小程序端为准。
+H5 与小程序共用同一套页面代码，调样式很方便，但最终上线仍以小程序端为准。
 
 ### 演示账号
 
@@ -96,6 +109,10 @@ python -m http.server 8080 --directory apps/miniprogram/dist/build/h5
 小程序端会自动生成并持久化一个 devId，所以同一台设备重复登录仍是同一个用户。
 想在开发者工具里切换演示账号，清掉 Storage 里的 `fm_dev_id` 与 `fm_token` 即可。
 
+首次进入「创建家庭」页时，下方有一个 **「先看看演示数据 →」** 入口，
+点一下即以 `demo1`（爸爸）登录并进入「温暖小家」，可以直接看到有数据的首页、点菜活动和历史菜单。
+这个入口由 `apps/miniprogram/src/config.ts` 里的 `DEMO_DEV_ID` 控制，**正式上线前置为空字符串**。
+
 ## 常用命令
 
 | 命令 | 说明 |
@@ -105,6 +122,10 @@ python -m http.server 8080 --directory apps/miniprogram/dist/build/h5
 | `pnpm dev:mp` | 小程序监听编译 |
 | `pnpm build:mp` | 小程序生产构建 |
 | `pnpm db:seed` | 重建演示数据（会清空当前库） |
+| `scripts/start-mp.bat` | 一键启动：服务端 + 小程序构建 + 打开开发者工具 |
+| `node scripts/preview-h5.mjs 5174` | 本地预览 H5 构建产物 |
+| `node scripts/shot.mjs <url> <out.png>` | 无头 Chrome 截图（支持 `--click` 点击、`--full` 整页） |
+| `node scripts/use-cloudrun.mjs` | 切换云托管模式 / `--local` 切回本地，并自动构建 |
 | `node scripts/smoke-test.mjs` | 接口冒烟测试（33 项，需服务端已启动） |
 | `node scripts/gen-assets.mjs` | 重新生成占位图与 TabBar 图标 |
 
@@ -121,10 +142,19 @@ python -m http.server 8080 --directory apps/miniprogram/dist/build/h5
 
 ## 部署上线
 
-三种部署方式的对比与详细步骤见 **[docs/deployment.md](docs/deployment.md)**。
+**逐步操作手册见 [docs/go-live.md](docs/go-live.md)**（云托管路线，从建环境到提交审核）。
+**公众平台填表资料见 [docs/mp-submission.md](docs/mp-submission.md)**（名称、简介、类目、隐私指引、审核备注，可直接复制）。
+三种部署方式的对比与取舍见 [docs/deployment.md](docs/deployment.md)。
 
 一句话结论：**个人主体、家庭内部使用，推荐微信云托管**（免域名、免域名备案、免运维、按量计费）；
 已有备案域名或想长期自己掌控服务器，再选阿里云 ECS。
+
+切换小程序到云托管模式（一条命令，会自动关掉演示入口并重新构建）：
+
+```bash
+node scripts/use-cloudrun.mjs --env <环境ID> --appid <AppID> --asset <图片域名>
+node scripts/use-cloudrun.mjs --local    # 切回本地
+```
 
 ## 注意事项
 

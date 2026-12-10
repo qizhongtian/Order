@@ -17,3 +17,5 @@ unpackage/
 .vscode/
 .idea/
 coverage/
+# AI 助手的工作记忆目录，不属于项目代码
+.workbuddy-ai/
