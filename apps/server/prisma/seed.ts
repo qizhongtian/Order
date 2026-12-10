@@ -273,10 +273,11 @@ async function main() {
       familyId: family.id,
       title: '周日晚餐',
       mealType: 'DINNER',
-      mealDate: dateOnly(new Date(now + day)),
+      mealDate: dateOnly(new Date(now + 4 * day)),
       mealTime: '18:30',
       location: '家里餐桌',
-      deadlineAt: new Date(now + 6 * 3600 * 1000),
+      // 演示数据保持「点菜中」三天，避免种子跑完几小时后就变成已截止
+      deadlineAt: new Date(now + 3 * day),
       description: '天气转凉，想吃点热乎的',
       status: 'OPEN',
       maxPerDish: 20,

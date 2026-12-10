@@ -351,6 +351,13 @@ export class FamiliesService {
   async home(familyId: string, userId: string) {
     const member = await this.access.assertMember(familyId, userId);
 
+    // 惰性截止：把已过截止时间但仍处于 OPEN 的活动先置为 CLOSED，
+    // 否则首页会出现「点菜中」但实际已不能点的状态不一致。
+    await this.prisma.meal.updateMany({
+      where: { familyId, status: 'OPEN', deadlineAt: { lt: new Date() } },
+      data: { status: 'CLOSED' },
+    });
+
     const [family, members, activeMeals, recentMeals, recommendDishes, recentDishIds] =
       await Promise.all([
         this.prisma.family.findUnique({ where: { id: familyId } }),
