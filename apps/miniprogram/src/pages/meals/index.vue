@@ -8,7 +8,7 @@
         :class="{ 'chip--active': status === item.value }"
         @tap="pickStatus(item.value)"
       >
-        {{ item.label }}
+        <text class="chip-label">{{ item.label }}</text>
       </view>
     </view>
 
@@ -129,12 +129,20 @@ const goDetail = (id: string) => uni.navigateTo({ url: `/pages/meals/detail?id=$
   padding-bottom: 4rpx;
 
   .chip {
-    flex: 1 1 0;
+    flex: 1 1 20%;
     min-width: 0;
-    padding: 12rpx 4rpx;
-    text-align: center;
+    padding: 12rpx 2rpx;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .chip-label {
+    display: block;
     white-space: nowrap;
-    font-size: 24rpx;
+    word-break: keep-all;
+    font-size: 23rpx;
+    line-height: 1.2;
   }
 }
 
