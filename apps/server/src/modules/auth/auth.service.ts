@@ -89,6 +89,13 @@ export class AuthService {
       throw new ServiceUnavailableException('服务端尚未配置微信登录凭证');
     }
 
+    // 兜底：生产环境绝不允许调试登录，即使 ALLOW_DEV_LOGIN 被误设为 true。
+    // 这样即便部署时漏配凭证，也只会登录失败，而不会让任何人伪造身份。
+    if (this.config.get<string>('NODE_ENV') === 'production') {
+      this.logger.error('生产环境禁止本地调试登录，请配置 WECHAT_APPID 与 WECHAT_SECRET');
+      throw new ServiceUnavailableException('服务端尚未配置微信登录凭证');
+    }
+
     // 本地调试模式：用稳定的 devId 模拟 openid，避免每次登录变成新用户
     const devId = (dto.devId || 'local').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) || 'local';
     this.logger.warn(`本地调试登录: dev_${devId}`);

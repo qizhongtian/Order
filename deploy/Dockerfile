@@ -35,8 +35,14 @@ COPY --from=builder /app/apps/server/dist ./apps/server/dist
 COPY --from=builder /app/apps/server/prisma ./apps/server/prisma
 COPY --from=builder /app/apps/server/package.json ./apps/server/package.json
 COPY --from=builder /app/apps/server/scripts ./apps/server/scripts
+COPY --from=builder /app/apps/server/uploads/seed ./apps/server/uploads/seed
 COPY deploy/docker-entrypoint.sh /app/docker-entrypoint.sh
 RUN chmod +x /app/docker-entrypoint.sh && mkdir -p /app/uploads
+
+# 把内置的种子图片放进上传目录，否则种子菜品的图片会 404。
+# 注意：容器文件系统是临时的，用户自己上传的图片重启后会丢，
+# 正式使用请按 docs/deployment.md 3.7 换成对象存储。
+RUN mkdir -p /app/uploads && cp -r /app/apps/server/uploads/seed /app/uploads/seed
 
 WORKDIR /app/apps/server
 EXPOSE 80

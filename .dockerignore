@@ -1,0 +1,33 @@
+# 构建上下文排除项 —— 减小上传体积、加快构建
+# 注意：不要排除 apps/server/uploads/seed，镜像里需要这份种子图片
+
+node_modules
+**/node_modules
+
+# 构建产物由镜像内部重新生成
+**/dist
+**/unpackage
+apps/miniprogram
+
+# 本地数据库与环境变量
+apps/server/prisma/dev.db
+apps/server/prisma/dev.db-journal
+.env
+**/.env
+**/.env.local
+
+# 用户上传的图片（保留 seed 子目录）
+apps/server/uploads/*
+!apps/server/uploads/seed
+
+# 版本控制与编辑器
+.git
+.gitignore
+.vscode
+.idea
+.workbuddy-ai
+
+# 文档与图标（运行时不需要）
+docs
+app-icons
+README.md
