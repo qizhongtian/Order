@@ -107,7 +107,7 @@ const mpConfig = read('apps/miniprogram/src/config.ts');
 if (!mpConfig) {
   warn('读不到 miniprogram/src/config.ts');
 } else {
-  const mode = mpConfig.match(/API_MODE[^=]*=\s*'([^']+)'/)?.[1];
+  const mode = mpConfig.match(/export const API_MODE[^=]*=\s*'([^']+)'/)?.[1];
   const demo = mpConfig.match(/DEMO_DEV_ID\s*=\s*'([^']*)'/)?.[1];
 
   if (mode === 'http') {

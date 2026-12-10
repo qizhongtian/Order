@@ -11,14 +11,14 @@
  *   只需填写 CLOUD_RUN.env（环境 ID）与 CLOUD_RUN.service（服务名）。
  *   图片上传仍需要一个可访问域名，填在 ASSET_BASE_URL。
  */
-export const API_MODE: 'http' | 'cloudrun' = 'http';
+export const API_MODE: 'http' | 'cloudrun' = 'cloudrun';
 
 /** HTTP 模式的接口前缀 */
 export const API_BASE_URL = 'http://localhost:3000/api/v1';
 
 /** 云托管环境配置 */
 export const CLOUD_RUN = {
-  env: '',
+  env: 'prod-d0gyxvl976c733850',
   service: 'family-menu',
 };
 
@@ -54,4 +54,4 @@ export const STORAGE_KEYS = {
  *
  * ⚠️ 正式上线前必须置为空字符串。
  */
-export const DEMO_DEV_ID = 'demo1';
+export const DEMO_DEV_ID = '';
