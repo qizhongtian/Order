@@ -12,6 +12,9 @@
     "build:h5": "pnpm --filter @family-menu/miniprogram build:h5",
     "db:push": "pnpm --filter @family-menu/server db:push",
     "db:seed": "pnpm --filter @family-menu/server db:seed",
+    "preview:h5": "node scripts/preview-h5.mjs",
+    "shot": "node scripts/shot.mjs",
+    "release:cloudrun": "node scripts/use-cloudrun.mjs",
     "setup": "pnpm install && pnpm --filter @family-menu/server db:push && pnpm --filter @family-menu/server db:seed"
   }
 }
