@@ -61,6 +61,10 @@
       </view>
     </view>
 
+    <view v-if="demoAvailable" class="demo" hover-class="demo--hover" @tap="useDemo">
+      <text class="demo-text">{{ demoLoading ? '正在进入…' : '先看看演示数据 →' }}</text>
+    </view>
+
     <view class="foot">
       <text class="foot-text">家庭数据只有家人可见，不会公开分享</text>
     </view>
@@ -71,6 +75,7 @@
 import { ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import { createFamily, joinFamily } from '@/api/family';
+import { DEMO_DEV_ID, STORAGE_KEYS } from '@/config';
 import { useFamilyStore } from '@/stores/family';
 import { useUserStore } from '@/stores/user';
 
@@ -81,6 +86,26 @@ const mode = ref<'create' | 'join'>('create');
 const familyName = ref('');
 const inviteCode = ref('');
 const submitting = ref(false);
+
+const demoAvailable = !!DEMO_DEV_ID;
+const demoLoading = ref(false);
+
+async function useDemo() {
+  if (demoLoading.value || !DEMO_DEV_ID) return;
+  demoLoading.value = true;
+  try {
+    uni.setStorageSync(STORAGE_KEYS.devId, DEMO_DEV_ID);
+    userStore.logout();
+    await userStore.login();
+    await familyStore.ensure();
+    uni.reLaunch({ url: '/pages/home/index' });
+  } catch (err) {
+    console.error(err);
+    uni.showToast({ title: '进入演示失败，请检查服务端', icon: 'none' });
+  } finally {
+    demoLoading.value = false;
+  }
+}
 
 onLoad(async (options) => {
   // 通过分享卡片进入时自动带邀请码
@@ -238,6 +263,24 @@ async function handleJoin() {
 .btn--disabled {
   opacity: 0.45;
   box-shadow: none;
+}
+
+.demo {
+  margin-top: 48rpx;
+  display: flex;
+  justify-content: center;
+
+  &--hover {
+    opacity: 0.7;
+  }
+}
+
+.demo-text {
+  font-size: 26rpx;
+  color: $c-primary;
+  padding: 18rpx 36rpx;
+  border-radius: $r-pill;
+  background: rgba(242, 122, 69, 0.1);
 }
 
 .foot {

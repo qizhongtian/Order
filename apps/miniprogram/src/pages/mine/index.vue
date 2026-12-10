@@ -81,7 +81,7 @@
     </view>
 
     <view class="version">
-      <text>家庭点菜 v1.0.0</text>
+      <text>今天吃什么 v1.0.0</text>
     </view>
   </view>
 </template>

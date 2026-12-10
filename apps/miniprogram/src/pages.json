@@ -10,7 +10,7 @@
       "path": "pages/home/index",
       "style": {
         "navigationStyle": "custom",
-        "navigationBarTitleText": "家庭点菜"
+        "navigationBarTitleText": "今天吃什么"
       }
     },
     {
@@ -114,7 +114,7 @@
   ],
   "globalStyle": {
     "navigationBarTextStyle": "black",
-    "navigationBarTitleText": "家庭点菜",
+    "navigationBarTitleText": "今天吃什么",
     "navigationBarBackgroundColor": "#FFF9F2",
     "backgroundColor": "#FFF9F2",
     "backgroundColorTop": "#FFF9F2",

@@ -61,13 +61,16 @@
         <view class="section">
           <view class="section-head">
             <text class="section-title">菜品</text>
-            <text
-              v-if="canEditDishes"
-              class="section-more"
-              @tap="addDishes"
-            >
-              添加菜品 ›
-            </text>
+            <view class="section-actions">
+              <text class="section-more" @tap="goSummary">汇总 ›</text>
+              <text
+                v-if="canEditDishes"
+                class="section-more"
+                @tap="addDishes"
+              >
+                添加菜品 ›
+              </text>
+            </view>
           </view>
 
           <view v-if="!groups.length" class="card">

@@ -2,14 +2,14 @@
   <view class="page about">
     <view class="logo">
       <text class="logo-emoji">🍲</text>
-      <text class="logo-name">家庭点菜</text>
+      <text class="logo-name">今天吃什么</text>
       <text class="logo-version">v1.0.0</text>
     </view>
 
     <view class="card">
       <text class="block-title">这是什么</text>
       <text class="paragraph">
-        家庭点菜是一个只在家人之间使用的小工具：一起维护菜谱、发起点菜、看看每个人想吃什么，
+        今天吃什么是一个只在家人之间使用的小工具：一起维护菜谱、发起点菜、看看每个人想吃什么，
         最后生成一份清单。没有支付、没有外卖，只是让「今天吃什么」这件事简单一点。
       </text>
     </view>
@@ -45,8 +45,10 @@
 
     <view class="card">
       <text class="block-title">联系我们</text>
-      <text class="paragraph">邮箱：support@example.com</text>
-      <text class="paragraph">（上线前请替换为你的真实联系方式）</text>
+      <text class="paragraph">邮箱：{{ CONTACT_EMAIL }}</text>
+      <text class="paragraph">
+        如需删除账号及全部数据，请用注册微信登录的账号发送邮件说明，我们在 7 个工作日内处理。
+      </text>
     </view>
 
     <view class="foot">
@@ -56,6 +58,8 @@
 </template>
 
 <script setup lang="ts">
+// ⚠️ 上线前替换为你的真实邮箱（公众平台审核会核对隐私指引里的联系方式）
+const CONTACT_EMAIL = 'your-email@example.com';
 </script>
 
 <style lang="scss" scoped>

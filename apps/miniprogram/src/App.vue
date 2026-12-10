@@ -70,6 +70,12 @@ scroll-view {
   color: $c-text-sub;
 }
 
+.section-actions {
+  display: flex;
+  align-items: center;
+  gap: 28rpx;
+}
+
 .btn {
   height: 92rpx;
   border-radius: $r-md;

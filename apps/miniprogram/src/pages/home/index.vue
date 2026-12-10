@@ -4,7 +4,7 @@
       <template #left>
         <view class="brand">
           <text class="brand-mark">🍲</text>
-          <text class="brand-text">家庭点菜</text>
+          <text class="brand-text">今天吃什么</text>
         </view>
       </template>
       <template #right>
