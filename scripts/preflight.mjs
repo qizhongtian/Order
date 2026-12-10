@@ -66,6 +66,15 @@ if (!dockerfile) {
   if (!dockerfile.includes('HEALTHCHECK')) {
     warn('Dockerfile 无 HEALTHCHECK', '平台可能误判容器状态');
   }
+
+  const rootDockerfile = read('Dockerfile');
+  if (!rootDockerfile) {
+    fail('缺少根目录 Dockerfile', 'CloudBase CLI 云托管部署需要仓库根 Dockerfile');
+  } else if (rootDockerfile.replace(/\\r\\n/g, '\\n') !== dockerfile.replace(/\\r\\n/g, '\\n')) {
+    fail('根目录 Dockerfile 与 deploy/Dockerfile 不一致', '请同步两个文件后再部署');
+  } else {
+    ok('根目录 Dockerfile 与 deploy/Dockerfile 一致');
+  }
 }
 
 // ── 3. 入口脚本 ───────────────────────────────────────────────────

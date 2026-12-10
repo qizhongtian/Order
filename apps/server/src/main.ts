@@ -2,7 +2,7 @@ import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { join } from 'path';
+import { isAbsolute, join } from 'path';
 import { AppModule } from './app.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
@@ -28,7 +28,8 @@ async function bootstrap() {
 
   // 本地图片访问（生产环境建议改用对象存储）
   const uploadDir = process.env.UPLOAD_DIR || 'uploads';
-  app.useStaticAssets(join(process.cwd(), uploadDir), {
+  const uploadRoot = isAbsolute(uploadDir) ? uploadDir : join(process.cwd(), uploadDir);
+  app.useStaticAssets(uploadRoot, {
     prefix: '/static/',
     maxAge: '7d',
   });

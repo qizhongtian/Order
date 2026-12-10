@@ -13,3 +13,6 @@ allowBuilds:
   esbuild: true
   prisma: true
   vue-demi: true
+
+# 云构建使用已审核的 frozen lockfile，关闭新发布依赖冷却期
+minimumReleaseAge: 0

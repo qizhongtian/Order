@@ -11,14 +11,15 @@ import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nes
 import { randomUUID } from 'crypto';
 import { existsSync, mkdirSync } from 'fs';
 import { diskStorage } from 'multer';
-import { extname, join } from 'path';
+import { extname, isAbsolute, join } from 'path';
 
 const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const ALLOWED_EXT = ['.jpg', '.jpeg', '.png', '.webp', '.gif'];
 const MAX_SIZE = 5 * 1024 * 1024;
 
 function ensureUploadDir(): string {
-  const dir = join(process.cwd(), process.env.UPLOAD_DIR || 'uploads');
+  const configured = process.env.UPLOAD_DIR || 'uploads';
+  const dir = isAbsolute(configured) ? configured : join(process.cwd(), configured);
   if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
   return dir;
 }

@@ -7,7 +7,9 @@ node_modules
 # 构建产物由镜像内部重新生成
 **/dist
 **/unpackage
-apps/miniprogram
+# 服务端构建只需要小程序 workspace 的 package.json
+apps/miniprogram/*
+!apps/miniprogram/package.json
 
 # 本地数据库与环境变量
 apps/server/prisma/dev.db

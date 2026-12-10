@@ -1,3 +1,4 @@
+# CloudBase CLI 使用根目录 Dockerfile；本文件与根目录副本保持同步
 # 家庭点菜 - 服务端镜像
 # 构建（在仓库根目录执行）：docker build -f deploy/Dockerfile -t family-menu-server:1.0.0 .
 # 说明：镜像内使用 MySQL 版 Prisma Schema（生产环境），本地开发仍用 SQLite。
@@ -31,6 +32,7 @@ ENV PORT=80
 ENV UPLOAD_DIR=/app/uploads
 
 COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/apps/server/node_modules ./apps/server/node_modules
 COPY --from=builder /app/apps/server/dist ./apps/server/dist
 COPY --from=builder /app/apps/server/prisma ./apps/server/prisma
 COPY --from=builder /app/apps/server/package.json ./apps/server/package.json

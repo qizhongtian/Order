@@ -1,0 +1,7 @@
+{
+  "envId": "prod-d0gyxvl976c733850",
+  "$schema": "https://static.cloudbase.net/cli/cloudbaserc.schema.json",
+  "cloudrun": {
+    "name": "family-menu"
+  }
+}
