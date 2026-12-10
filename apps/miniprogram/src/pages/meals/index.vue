@@ -124,9 +124,18 @@ const goDetail = (id: string) => uni.navigateTo({ url: `/pages/meals/detail?id=$
 
 .filters {
   display: flex;
-  gap: 14rpx;
-  overflow-x: auto;
+  flex-wrap: nowrap;
+  gap: 8rpx;
   padding-bottom: 4rpx;
+
+  .chip {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 12rpx 4rpx;
+    text-align: center;
+    white-space: nowrap;
+    font-size: 24rpx;
+  }
 }
 
 .state {
