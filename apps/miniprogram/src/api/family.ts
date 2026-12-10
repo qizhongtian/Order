@@ -25,7 +25,7 @@ export function getMembers(familyId: string) {
 }
 
 export function createInvite(familyId: string) {
-  return http.post<{ code: string; expiresAt: string; maxUses: number }>(
+  return http.post<{ code: string; expiresAt: string; maxUses: number; qrCodeDataUrl?: string }>(
     `/families/${familyId}/invites`,
   );
 }

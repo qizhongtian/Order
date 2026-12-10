@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -24,6 +25,9 @@ const INVITE_MAX_USES = 20;
 
 @Injectable()
 export class FamiliesService {
+  private readonly logger = new Logger(FamiliesService.name);
+  private wxAccessToken?: { value: string; expiresAt: number };
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly access: FamilyAccessService,
@@ -162,6 +166,69 @@ export class FamiliesService {
     }));
   }
 
+  /** 获取并缓存微信 access_token，用于生成小程序码 */
+  private async getWechatAccessToken(): Promise<string> {
+    if (this.wxAccessToken && this.wxAccessToken.expiresAt > Date.now()) {
+      return this.wxAccessToken.value;
+    }
+
+    const appid = this.config.get<string>('WECHAT_APPID');
+    const secret = this.config.get<string>('WECHAT_SECRET');
+    if (!appid || !secret) throw new Error('未配置微信 AppID/AppSecret');
+
+    const url =
+      'https://api.weixin.qq.com/cgi-bin/token?grant_type=client_credential' +
+      `&appid=${encodeURIComponent(appid)}&secret=${encodeURIComponent(secret)}`;
+    const resp = await fetch(url);
+    const data = (await resp.json()) as {
+      access_token?: string;
+      expires_in?: number;
+      errcode?: number;
+      errmsg?: string;
+    };
+    if (!data.access_token) {
+      throw new Error(`获取 access_token 失败 (${data.errcode || 'unknown'})`);
+    }
+
+    this.wxAccessToken = {
+      value: data.access_token,
+      // 提前 5 分钟刷新，避免临界点失效
+      expiresAt: Date.now() + Math.max((data.expires_in || 7200) - 300, 60) * 1000,
+    };
+    return data.access_token;
+  }
+
+  /** 生成可直接进入加入家庭页的微信小程序码 */
+  private async createInviteQrCode(scene: string): Promise<string> {
+    const token = await this.getWechatAccessToken();
+    const envVersion = this.config.get<string>('WECHAT_QRCODE_ENV_VERSION') || 'release';
+    const resp = await fetch(
+      `https://api.weixin.qq.com/wxa/getwxacodeunlimit?access_token=${encodeURIComponent(token)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          scene,
+          page: 'pages/auth/setup',
+          check_path: false,
+          env_version: envVersion,
+        }),
+      },
+    );
+
+    const contentType = resp.headers.get('content-type') || '';
+    if (!resp.ok || contentType.includes('application/json')) {
+      const error = (await resp.json().catch(() => ({}))) as { errcode?: number; errmsg?: string };
+      throw new Error(
+        `生成小程序码失败 (${error.errcode || resp.status}${error.errmsg ? `: ${error.errmsg}` : ''})`,
+      );
+    }
+
+    const bytes = Buffer.from(await resp.arrayBuffer());
+    const mime = contentType.split(';')[0] || 'image/png';
+    return `data:${mime};base64,${bytes.toString('base64')}`;
+  }
+
   /** 生成邀请码：每次生成都会让旧邀请码失效，明文只返回一次 */
   async createInvite(familyId: string, userId: string) {
     await this.access.assertAdmin(familyId, userId);
@@ -194,7 +261,14 @@ export class FamiliesService {
       targetId: familyId,
     });
 
-    return { code, expiresAt, maxUses: INVITE_MAX_USES };
+    let qrCodeDataUrl: string | undefined;
+    try {
+      qrCodeDataUrl = await this.createInviteQrCode(code);
+    } catch (err) {
+      this.logger.warn('邀请二维码生成失败，已保留邀请码：' + (err as Error).message);
+    }
+
+    return { code, expiresAt, maxUses: INVITE_MAX_USES, qrCodeDataUrl };
   }
 
   async join(userId: string, dto: JoinFamilyDto) {

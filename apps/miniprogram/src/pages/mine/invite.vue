@@ -3,14 +3,29 @@
     <view class="hero">
       <text class="hero-emoji">💌</text>
       <text class="hero-title">邀请家人一起点菜</text>
-      <text class="hero-desc">生成一个邀请码，家人输入后就能加入「{{ familyStore.currentName }}」</text>
+      <text class="hero-desc">分享给家人，或发送邀请码，就能加入「{{ familyStore.currentName }}」</text>
     </view>
 
     <view class="code-card">
       <template v-if="code">
+        <view v-if="qrCodeDataUrl" class="qr-block">
+          <image
+            class="qr-image"
+            :src="qrCodeDataUrl"
+            mode="aspectFit"
+            show-menu-by-longpress
+          />
+          <text class="qr-tip">微信扫码或长按识别，直接加入家庭</text>
+        </view>
+
+        <view v-if="qrCodeDataUrl" class="code-divider">
+          <text>或使用邀请码</text>
+        </view>
+
         <text class="code-label">邀请码</text>
         <text class="code-value">{{ code }}</text>
         <text class="code-expire">{{ expireText }}</text>
+        <text v-if="!qrCodeDataUrl" class="qr-unavailable">二维码将在小程序完成微信认证后自动启用</text>
 
         <view class="code-actions">
           <view class="btn btn--soft btn--sm" hover-class="btn--hover" @tap="copyCode">
@@ -40,15 +55,15 @@
       <text class="steps-title">怎么加入</text>
       <view class="step">
         <text class="step-no">1</text>
-        <text class="step-text">把邀请码发给家人</text>
+        <text class="step-text">把二维码或邀请码发给家人</text>
       </view>
       <view class="step">
         <text class="step-no">2</text>
-        <text class="step-text">家人打开小程序，选择「加入家庭」</text>
+        <text class="step-text">家人扫码会自动打开加入页；也可手动输入邀请码</text>
       </view>
       <view class="step">
         <text class="step-no">3</text>
-        <text class="step-text">输入邀请码，即可看到家里的菜谱和点菜</text>
+        <text class="step-text">确认加入后，就能看到家里的菜谱和点菜</text>
       </view>
     </view>
   </view>
@@ -63,6 +78,7 @@ import { useFamilyStore } from '@/stores/family';
 const familyStore = useFamilyStore();
 
 const code = ref('');
+const qrCodeDataUrl = ref('');
 const expiresAt = ref('');
 const generating = ref(false);
 
@@ -94,6 +110,7 @@ async function generate() {
   try {
     const res = await createInvite(familyStore.currentId);
     code.value = res.code;
+    qrCodeDataUrl.value = res.qrCodeDataUrl || '';
     expiresAt.value = res.expiresAt;
   } catch (err) {
     console.error(err);
@@ -152,6 +169,36 @@ function copyCode() {
   box-shadow: $shadow-card;
 }
 
+.qr-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.qr-image {
+  width: 300rpx;
+  height: 300rpx;
+  border-radius: 20rpx;
+  background: #fff;
+}
+
+.qr-tip {
+  margin-top: 14rpx;
+  font-size: 22rpx;
+  color: $c-text-sub;
+  text-align: center;
+}
+
+.code-divider {
+  width: 100%;
+  margin-top: 28rpx;
+  padding-top: 24rpx;
+  border-top: 1rpx solid $c-line;
+  text-align: center;
+  font-size: 21rpx;
+  color: $c-text-light;
+}
 .code-label {
   font-size: 22rpx;
   color: $c-text-sub;
@@ -171,6 +218,12 @@ function copyCode() {
   color: $c-text-light;
 }
 
+.qr-unavailable {
+  margin-top: 16rpx;
+  font-size: 20rpx;
+  color: $c-text-light;
+  text-align: center;
+}
 .code-actions {
   margin-top: 36rpx;
   display: flex;

@@ -108,8 +108,10 @@ async function useDemo() {
 }
 
 onLoad(async (options) => {
-  // 通过分享卡片进入时自动带邀请码
-  const sharedCode = (options?.code as string) || '';
+  // 分享卡片使用 code 参数；小程序码使用 scene 参数
+  const scene = decodeURIComponent(((options?.scene as string) || '').trim());
+  const sceneCode = scene.startsWith('code=') ? scene.slice(5) : scene;
+  const sharedCode = ((options?.code as string) || sceneCode).trim();
   if (sharedCode) {
     mode.value = 'join';
     inviteCode.value = sharedCode.toUpperCase();
