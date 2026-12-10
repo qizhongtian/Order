@@ -47,6 +47,9 @@ services:
       WECHAT_SECRET: ${WECHAT_SECRET}
       ALLOW_DEV_LOGIN: 'false'
       UPLOAD_DIR: /app/uploads
+      # 接口返回的图片地址前缀，必须是用户浏览器/小程序能访问到的地址。
+      # 走 nginx 反代时，静态图片由 nginx 的 /static/ 直接返回，不要用容器名。
+      # 配了 HTTPS 域名就改 .env 里的 PUBLIC_BASE_URL。
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL}
     volumes:
       - uploads-data:/app/uploads
