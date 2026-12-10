@@ -143,6 +143,7 @@ H5 与小程序共用同一套页面代码，调样式很方便，但最终上�
 ## 部署上线
 
 **逐步操作手册见 [docs/go-live.md](docs/go-live.md)**（云托管路线，从建环境到提交审核）。
+**备案审核期间能做什么见 [docs/waiting-for-icp.md](docs/waiting-for-icp.md)**（哪些能并行、哪些必须等）。
 **公众平台填表资料见 [docs/mp-submission.md](docs/mp-submission.md)**（名称、简介、类目、隐私指引、审核备注，可直接复制）。
 三种部署方式的对比与取舍见 [docs/deployment.md](docs/deployment.md)。
 
