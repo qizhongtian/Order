@@ -59,7 +59,7 @@
 
 <script setup lang="ts">
 // ⚠️ 上线前替换为你的真实邮箱（公众平台审核会核对隐私指引里的联系方式）
-const CONTACT_EMAIL = 'your-email@example.com';
+const CONTACT_EMAIL = 'tqz1913252656@163.com';
 </script>
 
 <style lang="scss" scoped>
