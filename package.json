@@ -15,6 +15,7 @@
     "preview:h5": "node scripts/preview-h5.mjs",
     "shot": "node scripts/shot.mjs",
     "release:cloudrun": "node scripts/use-cloudrun.mjs",
+    "preflight": "node scripts/preflight.mjs",
     "setup": "pnpm install && pnpm --filter @family-menu/server db:push && pnpm --filter @family-menu/server db:seed"
   }
 }
