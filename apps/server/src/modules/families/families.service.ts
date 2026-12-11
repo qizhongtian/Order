@@ -22,6 +22,7 @@ import {
 const CODE_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 const INVITE_TTL_HOURS = 48;
 const INVITE_MAX_USES = 20;
+const PERSONAL_SPACE_NAME = '我的个人菜谱';
 
 @Injectable()
 export class FamiliesService {
@@ -35,15 +36,17 @@ export class FamiliesService {
     private readonly config: ConfigService,
   ) {}
 
-  /** 获取或创建当前用户唯一的个人菜谱空间（仅本人可见） */
+  /** 获取或创建当前用户的独立个人菜谱空间（仅本人可见） */
   async ensurePersonal(userId: string) {
-    const owned = await this.prisma.familyMember.findFirst({
-      where: { userId, status: 'ACTIVE', role: 'OWNER' },
-      orderBy: { joinedAt: 'asc' },
+    // 个人版服务可能与多人版共用数据库，必须只复用带个人标记名称的空间，
+    // 不能把用户已有的家庭空间误当成个人空间。
+    const personal = await this.prisma.family.findFirst({
+      where: { ownerUserId: userId, name: PERSONAL_SPACE_NAME },
+      orderBy: { createdAt: 'asc' },
     });
-    if (owned) return this.detail(owned.familyId, userId);
+    if (personal) return this.detail(personal.id, userId);
 
-    const created = await this.create(userId, { name: '我的菜谱' });
+    const created = await this.create(userId, { name: PERSONAL_SPACE_NAME });
     return this.detail(created.id, userId);
   }
   /** 创建家庭：创建者自动成为 OWNER，同时初始化默认分类 */
