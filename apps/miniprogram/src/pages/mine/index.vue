@@ -4,70 +4,40 @@
       <AppAvatar :url="userStore.avatar" :name="userStore.nickname" :size="120" :radius="60" />
       <view class="profile-info">
         <text class="nickname">{{ userStore.nickname }}</text>
-        <text class="role">{{ roleText }}</text>
+        <text class="role">个人菜谱工具</text>
       </view>
       <view class="edit" hover-class="edit--hover" @tap="goProfile">
         <text>编辑</text>
       </view>
     </view>
 
-    <view class="family-card" @tap="goFamily">
-      <view class="family-left">
-        <text class="family-label">当前家庭</text>
-        <text class="family-name">{{ familyStore.currentName }}</text>
-        <text class="family-meta">
-          {{ familyStore.current?.memberCount || 0 }} 位家人 ·
-          {{ familyStore.current?.dishCount || 0 }} 道菜
-        </text>
+    <view class="personal-card" @tap="goDishes">
+      <view class="personal-left">
+        <text class="personal-label">我的菜谱</text>
+        <text class="personal-name">私密个人空间</text>
+        <text class="personal-meta">{{ familyStore.current?.dishCount || 0 }} 道菜 · {{ stats.created }} 次点菜记录</text>
       </view>
-      <view class="family-right">
-        <text class="family-switch">{{ familyStore.families.length > 1 ? '切换' : '设置' }}</text>
-        <text class="arrow">›</text>
-      </view>
+      <text class="arrow">›</text>
     </view>
 
     <view class="quick-stats">
       <view class="qs-item" @tap="goMeals">
-        <text class="qs-value">{{ stats.joined }}</text>
-        <text class="qs-label">我参与的</text>
-      </view>
-      <view class="qs-divider" />
-      <view class="qs-item" @tap="goMeals">
         <text class="qs-value">{{ stats.created }}</text>
-        <text class="qs-label">我发起的</text>
+        <text class="qs-label">点菜记录</text>
       </view>
       <view class="qs-divider" />
       <view class="qs-item" @tap="goDishes">
         <text class="qs-value">{{ familyStore.current?.dishCount || 0 }}</text>
-        <text class="qs-label">家庭菜谱</text>
+        <text class="qs-label">我的菜品</text>
       </view>
     </view>
 
     <view class="menu">
-      <view class="menu-item" hover-class="menu-item--hover" @tap="goMembers">
-        <text class="menu-icon">👨‍👩‍👧</text>
-        <text class="menu-text">家庭成员</text>
-        <text class="menu-extra">{{ familyStore.members.length }} 人</text>
-        <text class="arrow">›</text>
-      </view>
-      <view class="menu-item" hover-class="menu-item--hover" @tap="goInvite">
-        <text class="menu-icon">💌</text>
-        <text class="menu-text">邀请家人</text>
-        <text class="arrow">›</text>
-      </view>
-      <view v-if="familyStore.isAdmin" class="menu-item" hover-class="menu-item--hover" @tap="goCategories">
+      <view class="menu-item" hover-class="menu-item--hover" @tap="goCategories">
         <text class="menu-icon">🗂️</text>
         <text class="menu-text">分类管理</text>
         <text class="arrow">›</text>
       </view>
-      <view class="menu-item" hover-class="menu-item--hover" @tap="goFamily">
-        <text class="menu-icon">⚙️</text>
-        <text class="menu-text">家庭设置</text>
-        <text class="arrow">›</text>
-      </view>
-    </view>
-
-    <view class="menu">
       <view class="menu-item" hover-class="menu-item--hover" @tap="goAbout">
         <text class="menu-icon">🛡️</text>
         <text class="menu-text">关于与隐私</text>
@@ -81,34 +51,28 @@
     </view>
 
     <view class="version">
-      <text>今天吃什么 v1.0.0</text>
+      <text>今天吃什么 v1.0.5</text>
     </view>
   </view>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { ref } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
 import { myMeals } from '@/api/meal';
 import { useFamilyStore } from '@/stores/family';
 import { useUserStore } from '@/stores/user';
-import { ROLE_TEXT } from '@/utils/format';
 
 const userStore = useUserStore();
 const familyStore = useFamilyStore();
-
-const stats = ref({ joined: 0, created: 0 });
-const roleText = computed(() => ROLE_TEXT[familyStore.current?.myRole || 'MEMBER'] || '成员');
+const stats = ref({ created: 0 });
 
 onShow(async () => {
   await userStore.ensureLogin();
   await familyStore.ensure();
   try {
-    const [joined, created] = await Promise.all([
-      myMeals('joined', { pageSize: 1 }),
-      myMeals('created', { pageSize: 1 }),
-    ]);
-    stats.value = { joined: joined.total, created: created.total };
+    const created = await myMeals('created', { pageSize: 1 });
+    stats.value = { created: created.total };
   } catch {
     /* 忽略统计失败 */
   }
@@ -116,28 +80,6 @@ onShow(async () => {
 
 function goProfile() {
   uni.navigateTo({ url: '/pages/mine/profile' });
-}
-function goFamily() {
-  if (familyStore.families.length > 1) {
-    uni.showActionSheet({
-      itemList: familyStore.families.map((f) => f.name),
-      success: async (res) => {
-        const target = familyStore.families[res.tapIndex];
-        if (target) {
-          await familyStore.switchTo(target.id);
-          uni.showToast({ title: `已切换到${target.name}`, icon: 'none' });
-        }
-      },
-    });
-  } else {
-    uni.navigateTo({ url: '/pages/mine/family' });
-  }
-}
-function goMembers() {
-  uni.navigateTo({ url: '/pages/mine/members' });
-}
-function goInvite() {
-  uni.navigateTo({ url: '/pages/mine/invite' });
 }
 function goCategories() {
   uni.navigateTo({ url: '/pages/categories/index' });
@@ -155,13 +97,13 @@ function goDishes() {
 function handleLogout() {
   uni.showModal({
     title: '退出登录',
-    content: '退出后需要重新登录，家庭数据不会丢失。',
+    content: '退出后需要重新登录，个人菜谱数据不会丢失。',
     confirmColor: '#D95C52',
     success: (res) => {
       if (!res.confirm) return;
       userStore.logout();
       familyStore.reset();
-      uni.reLaunch({ url: '/pages/auth/setup' });
+      uni.reLaunch({ url: '/pages/home/index' });
     },
   });
 }
@@ -212,7 +154,7 @@ function handleLogout() {
   }
 }
 
-.family-card {
+.personal-card {
   margin-top: 24rpx;
   background: linear-gradient(135deg, #fff4ea 0%, #ffe7d6 100%);
   border-radius: $r-md;
@@ -221,25 +163,25 @@ function handleLogout() {
   align-items: center;
 }
 
-.family-left {
+.personal-left {
   flex: 1;
   display: flex;
   flex-direction: column;
 }
 
-.family-label {
+.personal-label {
   font-size: 21rpx;
   color: #a98570;
 }
 
-.family-name {
+.personal-name {
   margin-top: 8rpx;
   font-size: 34rpx;
   font-weight: 700;
   color: $c-text;
 }
 
-.family-meta {
+.personal-meta {
   margin-top: 8rpx;
   font-size: 22rpx;
   color: #a98570;

@@ -10,20 +10,20 @@
       "path": "pages/home/index",
       "style": {
         "navigationStyle": "custom",
-        "navigationBarTitleText": "今天吃什么"
+        "navigationBarTitleText": "个人菜谱"
       }
     },
     {
       "path": "pages/dishes/index",
       "style": {
-        "navigationBarTitleText": "菜谱",
+        "navigationBarTitleText": "我的菜谱",
         "enablePullDownRefresh": true
       }
     },
     {
       "path": "pages/meals/index",
       "style": {
-        "navigationBarTitleText": "点菜",
+        "navigationBarTitleText": "点菜记录",
         "enablePullDownRefresh": true
       }
     },
@@ -31,12 +31,6 @@
       "path": "pages/mine/index",
       "style": {
         "navigationBarTitleText": "我的"
-      }
-    },
-    {
-      "path": "pages/auth/setup",
-      "style": {
-        "navigationBarTitleText": "开始使用"
       }
     },
     {
@@ -60,13 +54,13 @@
     {
       "path": "pages/meals/create",
       "style": {
-        "navigationBarTitleText": "发起点菜"
+        "navigationBarTitleText": "发起记录"
       }
     },
     {
       "path": "pages/meals/detail",
       "style": {
-        "navigationBarTitleText": "点菜详情"
+        "navigationBarTitleText": "点菜记录"
       }
     },
     {
@@ -78,31 +72,13 @@
     {
       "path": "pages/meals/summary",
       "style": {
-        "navigationBarTitleText": "菜单汇总"
+        "navigationBarTitleText": "点菜汇总"
       }
     },
     {
       "path": "pages/mine/profile",
       "style": {
         "navigationBarTitleText": "个人资料"
-      }
-    },
-    {
-      "path": "pages/mine/members",
-      "style": {
-        "navigationBarTitleText": "家庭成员"
-      }
-    },
-    {
-      "path": "pages/mine/invite",
-      "style": {
-        "navigationBarTitleText": "邀请家人"
-      }
-    },
-    {
-      "path": "pages/mine/family",
-      "style": {
-        "navigationBarTitleText": "家庭设置"
       }
     },
     {
@@ -114,7 +90,7 @@
   ],
   "globalStyle": {
     "navigationBarTextStyle": "black",
-    "navigationBarTitleText": "今天吃什么",
+    "navigationBarTitleText": "个人菜谱",
     "navigationBarBackgroundColor": "#FFF9F2",
     "backgroundColor": "#FFF9F2",
     "backgroundColorTop": "#FFF9F2",

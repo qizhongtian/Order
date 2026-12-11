@@ -18,7 +18,7 @@ import { gradientByName, initialOf } from '@/utils/format';
 
 const props = withDefaults(
   defineProps<{ url?: string | null; name?: string | null; size?: number; radius?: number }>(),
-  { url: '', name: '家人', size: 64, radius: 32 },
+  { url: '', name: '我', size: 64, radius: 32 },
 );
 
 const failed = ref(false);

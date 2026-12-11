@@ -136,7 +136,7 @@ onLoad(async (options) => {
     mealId.value = (options.mealId as string) || '';
   }
   uni.setNavigationBarTitle({
-    title: mode.value === 'add' ? '添加菜品到活动' : '选择候选菜品',
+    title: mode.value === 'add' ? '添加菜品到记录' : '选择候选菜品',
   });
 
   await familyStore.ensure();

@@ -19,17 +19,8 @@
           <text v-if="meal.description" class="hero-desc">{{ meal.description }}</text>
 
           <view class="hero-foot">
-            <view class="avatars">
-              <view
-                v-for="(p, i) in meal.participants.slice(0, 6)"
-                :key="p.userId"
-                class="avatar-item"
-                :style="{ zIndex: 10 - i }"
-              >
-                <AppAvatar :url="p.avatarUrl" :name="p.nickname" :size="52" />
-              </view>
-            </view>
-            <text class="participant-text">{{ meal.stats.participantCount }} 人参与</text>
+            <text class="personal-badge">个人记录</text>
+            <text class="participant-text">仅自己可见</text>
           </view>
 
           <view v-if="meal.status === 'OPEN'" class="countdown">
@@ -74,7 +65,7 @@
           </view>
 
           <view v-if="!groups.length" class="card">
-            <AppEmpty icon="🍳" title="还没有可选菜品" desc="先往家庭菜谱里添加菜品吧" />
+            <AppEmpty icon="🍳" title="还没有可选菜品" desc="先往我的菜谱里添加菜品吧" />
           </view>
 
           <view v-for="group in groups" :key="group.name" class="cat-block">
@@ -111,18 +102,11 @@
                     <text class="dish-name">{{ dish.name }}</text>
                     <text v-if="dish.spicyLevel !== 'NONE'" class="spicy">辣</text>
                   </view>
-                  <view v-if="dish.selectors.length" class="selectors">
-                    <text
-                      v-for="s in dish.selectors"
-                      :key="s.userId"
-                      class="selector"
-                    >
-                      {{ s.nickname }}{{ s.quantity > 1 ? `×${s.quantity}` : '' }}{{ s.note ? `（${s.note}）` : '' }}
-                    </text>
+                  <view v-if="dish.myQuantity" class="selectors">
+                    <text class="selector">已选 {{ dish.myQuantity }} 份</text>
+                    <text v-if="dish.myNote" class="selector">{{ dish.myNote }}</text>
                   </view>
-                  <text v-else class="dish-sub">
-                    {{ dish.totalQuantity ? `共 ${dish.totalQuantity} 份` : '还没人点' }}
-                  </text>
+                  <text v-else class="dish-sub">未选择</text>
                 </view>
 
                 <view v-if="meal.canSelect" class="dish-action">
@@ -148,7 +132,7 @@
         <view v-if="meal.isAdmin" class="section">
           <view class="card action-card">
             <view class="action-row" @tap="openAdminMenu">
-              <text>活动管理</text>
+              <text>记录管理</text>
               <text class="action-arrow">›</text>
             </view>
           </view>
@@ -361,7 +345,7 @@ function goSummary() {
 async function confirmMenu() {
   uni.showModal({
     title: '确认菜单',
-    content: '确认后将生成菜单快照，成员不能再修改点菜。',
+    content: '确认后将生成菜单快照，不能再修改点菜。',
     confirmText: '确认',
     success: async (res) => {
       if (!res.confirm) return;
@@ -382,7 +366,7 @@ function openAdminMenu() {
 
   if (meal.value.status === 'DRAFT') {
     actions.push({
-      label: '发布活动',
+      label: '发布记录',
       run: async () => {
         await publishMeal(mealId.value);
         uni.showToast({ title: '已发布', icon: 'success' });
@@ -428,11 +412,11 @@ function openAdminMenu() {
   });
   if (['DRAFT', 'OPEN', 'CLOSED'].includes(meal.value.status)) {
     actions.push({
-      label: '取消活动',
+      label: '取消记录',
       run: () => {
         uni.showModal({
-          title: '取消活动',
-          content: '确定取消这次点菜吗？取消后成员将无法继续点菜。',
+          title: '取消记录',
+          content: '确定取消这次点菜吗？取消后不能继续修改。',
           confirmColor: '#D95C52',
           success: async (res) => {
             if (!res.confirm) return;
@@ -506,14 +490,13 @@ function openAdminMenu() {
   align-items: center;
 }
 
-.avatars {
-  display: flex;
-}
-
-.avatar-item {
-  margin-right: -12rpx;
-  border: 3rpx solid #fff;
-  border-radius: 50%;
+.personal-badge {
+  padding: 6rpx 18rpx;
+  border-radius: $r-pill;
+  background: $c-primary-soft;
+  color: $c-primary;
+  font-size: 22rpx;
+  font-weight: 600;
 }
 
 .participant-text {

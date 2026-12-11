@@ -1,13 +1,13 @@
 #!/bin/sh
 set -e
 
-echo "[entrypoint] 启动家庭点菜服务..."
+echo "[entrypoint] 启动个人菜谱服务..."
 
 # 微信云托管会注入 MYSQL_ADDRESS / MYSQL_USERNAME / MYSQL_PASSWORD 三个变量。
 # 如果没手动配 DATABASE_URL，这里自动拼一个，省掉手动拼连接串的步骤。
 if [ -z "${DATABASE_URL}" ] && [ -n "${MYSQL_ADDRESS}" ] && [ -n "${MYSQL_PASSWORD}" ]; then
   DB_USER="${MYSQL_USERNAME:-root}"
-  DB_NAME="${MYSQL_DATABASE:-family_menu}"
+  DB_NAME="${MYSQL_DATABASE:-family_menu_personal}"
   export DATABASE_URL="mysql://${DB_USER}:${MYSQL_PASSWORD}@${MYSQL_ADDRESS}/${DB_NAME}"
   echo "[entrypoint] 已根据 MYSQL_ADDRESS 自动生成 DATABASE_URL"
 fi

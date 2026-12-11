@@ -1,9 +1,9 @@
 {
-  "name": "今天吃什么",
+  "name": "个人菜谱与点菜记录",
   "appid": "",
-  "description": "家庭内部多人协作点菜、菜谱管理与菜单汇总",
-  "versionName": "1.0.4",
-  "versionCode": "104",
+  "description": "个人菜谱管理与点菜记录工具",
+  "versionName": "1.0.5",
+  "versionCode": "105",
   "transformPx": false,
   "app-plus": {
     "usingComponents": true,

@@ -35,6 +35,17 @@ export class FamiliesService {
     private readonly config: ConfigService,
   ) {}
 
+  /** 获取或创建当前用户唯一的个人菜谱空间（仅本人可见） */
+  async ensurePersonal(userId: string) {
+    const owned = await this.prisma.familyMember.findFirst({
+      where: { userId, status: 'ACTIVE', role: 'OWNER' },
+      orderBy: { joinedAt: 'asc' },
+    });
+    if (owned) return this.detail(owned.familyId, userId);
+
+    const created = await this.create(userId, { name: '我的菜谱' });
+    return this.detail(created.id, userId);
+  }
   /** 创建家庭：创建者自动成为 OWNER，同时初始化默认分类 */
   async create(userId: string, dto: CreateFamilyDto) {
     const family = await this.prisma.$transaction(async (tx) => {

@@ -26,26 +26,13 @@
               <text class="stat-value">{{ data.stats.totalQuantity }}</text>
               <text class="stat-label">总份数</text>
             </view>
-            <view class="stat">
-              <text class="stat-value">{{ data.stats.participantCount }}</text>
-              <text class="stat-label">点菜人数</text>
-            </view>
           </view>
         </view>
 
-        <view class="tabs">
-          <view class="tab" :class="{ 'tab--active': tab === 'dish' }" @tap="tab = 'dish'">
-            <text>按菜品</text>
-          </view>
-          <view class="tab" :class="{ 'tab--active': tab === 'member' }" @tap="tab = 'member'">
-            <text>按成员</text>
-          </view>
-        </view>
 
-        <!-- 按菜品 -->
-        <view v-if="tab === 'dish'">
+        <view>
           <view v-if="!data.dishes.length" class="card">
-            <AppEmpty icon="🥢" title="还没有人点菜" desc="等家人选好菜再来看吧" />
+            <AppEmpty icon="🥢" title="还没有点菜记录" desc="选好菜后可以查看汇总" />
           </view>
 
           <view v-for="dish in data.dishes" :key="dish.dishId" class="card dish-card">
@@ -79,43 +66,14 @@
               </view>
             </view>
 
-            <view v-if="dish.selectors.length" class="selectors">
-              <text v-for="s in dish.selectors" :key="s.userId" class="selector">
-                {{ s.nickname }} ×{{ s.quantity }}
-              </text>
-            </view>
+
             <view v-if="dish.notes.length" class="notes">
               <text v-for="(note, i) in dish.notes" :key="i" class="note">· {{ note }}</text>
             </view>
           </view>
         </view>
 
-        <!-- 按成员 -->
-        <view v-else>
-          <view v-if="!data.members.length" class="card">
-            <AppEmpty icon="👨‍👩‍👧" title="还没有成员参与" />
-          </view>
-          <view v-for="member in data.members" :key="member.userId" class="card member-card">
-            <view class="member-head">
-              <AppAvatar :url="member.avatarUrl" :name="member.nickname" :size="64" />
-              <view class="member-info">
-                <text class="member-name">{{ member.nickname }}</text>
-                <text class="member-sub">
-                  {{ member.dishCount ? `${member.dishCount} 道 · ${member.totalQuantity} 份` : '还没点菜' }}
-                </text>
-              </view>
-            </view>
-            <view v-if="member.items.length" class="member-items">
-              <view v-for="item in member.items" :key="item.dishId" class="member-item">
-                <text class="item-name">{{ item.dishName }}</text>
-                <text class="item-qty">×{{ item.quantity }}</text>
-              </view>
-              <text v-for="(item, i) in member.items.filter((x) => x.note)" :key="`n${i}`" class="note">
-                · {{ item.dishName }}：{{ item.note }}
-              </text>
-            </view>
-          </view>
-        </view>
+
 
         <view class="footer-placeholder" />
       </view>
@@ -162,7 +120,6 @@ const familyStore = useFamilyStore();
 const data = ref<MealSummary | null>(null);
 const loading = ref(true);
 const mealId = ref('');
-const tab = ref<'dish' | 'member'>('dish');
 const adjust = reactive<Record<string, number>>({});
 
 const statusText = computed(() => MEAL_STATUS_TEXT[data.value?.meal.status || ''] || '');

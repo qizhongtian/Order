@@ -13,14 +13,14 @@
         <input
           v-model="form.nickname"
           class="form-input"
-          placeholder="家人怎么称呼你"
+          placeholder="怎么称呼你"
           placeholder-class="form-placeholder"
           maxlength="20"
         />
       </view>
     </view>
 
-    <text class="hint">昵称会显示在点菜记录和成员列表中，只有家人可见。</text>
+    <text class="hint">昵称仅用于个人页面展示。</text>
 
     <view class="footer-placeholder" />
 

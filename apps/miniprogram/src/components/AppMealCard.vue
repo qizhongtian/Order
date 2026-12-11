@@ -16,10 +16,6 @@
 
     <view class="stats">
       <view class="stat">
-        <text class="stat-value">{{ meal.participantCount }}</text>
-        <text class="stat-label">参与人</text>
-      </view>
-      <view class="stat">
         <text class="stat-value">{{ meal.dishCount }}</text>
         <text class="stat-label">菜品</text>
       </view>
@@ -29,7 +25,7 @@
       </view>
       <view class="deadline">
         <text v-if="meal.status === 'OPEN'" class="deadline-text">{{ deadlineText(meal.deadlineAt) }}</text>
-        <text v-else class="deadline-text">{{ meal.creatorName }} 发起</text>
+        <text v-else class="deadline-text">{{ statusText }}</text>
       </view>
     </view>
   </view>

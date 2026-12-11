@@ -19,8 +19,8 @@
     <view v-else-if="!items.length" class="state">
       <AppEmpty
         icon="🍽️"
-        title="还没有点菜活动"
-        desc="发起一次点菜，家人就能选自己想吃的菜"
+        title="还没有点菜记录"
+        desc="发起一次点菜，记录今天想吃的菜"
         :action-text="canEdit ? '发起点菜' : ''"
         @action="goCreate"
       />

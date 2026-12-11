@@ -19,7 +19,7 @@ export const API_BASE_URL = 'http://localhost:3000/api/v1';
 /** 云托管环境配置 */
 export const CLOUD_RUN = {
   env: 'prod-d0gyxvl976c733850',
-  service: 'family-menu',
+  service: 'family-menu-personal',
 };
 
 /** 图片上传与静态资源域名（云托管模式也必须有） */
@@ -40,16 +40,15 @@ export const STORAGE_KEYS = {
   token: 'fm_token',
   familyId: 'fm_family_id',
   devId: 'fm_dev_id',
-  inviteCode: 'fm_pending_invite',
 };
 
 /**
  * 本地演示账号（仅开发期使用）
  *
  * 对应服务端 `prisma/seed.ts` 里的种子数据：
- *   demo1 = 爸爸（家庭创建者）
- *   demo2 = 妈妈
- *   demo3 = 小雨
+ *   demo1 / demo2 / demo3 为本地开发演示账号
+
+
  * 留空则隐藏「体验演示数据」入口。
  *
  * ⚠️ 正式上线前必须置为空字符串。

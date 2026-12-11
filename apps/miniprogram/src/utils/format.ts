@@ -57,12 +57,7 @@ export const DIFFICULTY_TEXT: Record<string, string> = {
   HARD: '复杂',
 };
 
-export const ROLE_TEXT: Record<string, string> = {
-  OWNER: '家庭创建者',
-  ADMIN: '管理员',
-  MEMBER: '成员',
-  VIEWER: '只读成员',
-};
+
 
 /** 2026-12-13T00:00:00.000Z -> 12月13日 */
 export function formatDate(value?: string | null): string {

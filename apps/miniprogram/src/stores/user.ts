@@ -30,7 +30,7 @@ export const useUserStore = defineStore('user', {
   }),
 
   getters: {
-    nickname: (state) => state.profile?.nickname || '家人',
+    nickname: (state) => state.profile?.nickname || '我',
     avatar: (state) => state.profile?.avatarUrl || '',
   },
 

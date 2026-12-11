@@ -2,11 +2,11 @@
   <view class="page create">
     <view class="form-card">
       <view class="form-item">
-        <text class="form-label form-label--required">活动标题</text>
+        <text class="form-label form-label--required">记录标题</text>
         <input
           v-model="form.title"
           class="form-input"
-          placeholder="例如：周日晚餐"
+          placeholder="例如：周末晚餐"
           placeholder-class="form-placeholder"
           maxlength="30"
         />
@@ -85,17 +85,7 @@
         <text class="unit">份</text>
       </view>
 
-      <view class="form-item">
-        <text class="form-label">展示他人选择</text>
-        <view class="switch-wrap">
-          <switch
-            :checked="form.showOthers"
-            color="#F27A45"
-            style="transform: scale(0.8)"
-            @change="onShowOthersChange"
-          />
-        </view>
-      </view>
+
     </view>
 
     <view class="section">
@@ -122,7 +112,7 @@
       </view>
       <view class="form-card">
         <view v-if="!pickedDishes.length" class="empty-line">
-          <text>不选也可以，默认全家菜谱都可点</text>
+          <text>不选也可以，默认从我的菜谱中选择</text>
         </view>
         <view v-else class="picked">
           <view v-for="dish in pickedDishes" :key="dish.id" class="picked-chip">
@@ -185,7 +175,6 @@ const form = reactive({
   location: '',
   description: '',
   maxPerDish: '20',
-  showOthers: true,
 });
 
 const pickedDishes = ref<{ id: string; name: string }[]>([]);
@@ -211,9 +200,6 @@ function onDeadlineDateChange(e: any) {
 }
 function onDeadlineTimeChange(e: any) {
   form.deadlineTime = e.detail.value;
-}
-function onShowOthersChange(e: any) {
-  form.showOthers = e.detail.value;
 }
 
 function pickDishes() {
@@ -248,7 +234,7 @@ async function submit() {
       deadlineAt: deadline.toISOString(),
       description: form.description.trim() || undefined,
       maxPerDish: Number(form.maxPerDish) || 20,
-      showOthers: form.showOthers,
+      showOthers: false,
       dishIds: pickedDishes.value.map((d) => d.id),
     });
     await publishMeal(meal.id);

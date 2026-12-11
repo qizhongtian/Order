@@ -2,43 +2,43 @@
   <view class="page about">
     <view class="logo">
       <text class="logo-emoji">🍲</text>
-      <text class="logo-name">今天吃什么</text>
-      <text class="logo-version">v1.0.0</text>
+      <text class="logo-name">个人菜谱</text>
+      <text class="logo-version">v1.0.5</text>
     </view>
 
     <view class="card">
       <text class="block-title">这是什么</text>
       <text class="paragraph">
-        今天吃什么是一个只在家人之间使用的小工具：一起维护菜谱、发起点菜、看看每个人想吃什么，
-        最后生成一份清单。没有支付、没有外卖，只是让「今天吃什么」这件事简单一点。
+        今天吃什么是一个个人菜谱与点菜记录工具：维护自己的菜谱、记录想吃的菜，
+        并保存每次点菜结果。没有支付、没有外卖，也没有多人协作或公开内容。
       </text>
     </view>
 
     <view class="card">
       <text class="block-title">我们收集什么信息</text>
       <text class="paragraph">
-        · 微信登录标识（openid）：仅用于识别你的账号，不会展示给其他成员。
+        · 微信登录标识（openid）：仅用于识别你的个人账号。
       </text>
       <text class="paragraph">
-        · 你填写的昵称、头像、菜品图片：用于家庭内部的展示。
+        · 你填写的昵称、头像、菜品图片：仅用于个人页面展示。
       </text>
       <text class="paragraph">
-        · 点菜记录、菜单汇总：用于生成家庭菜单与历史记录。
+        · 点菜记录、菜单汇总：用于生成个人菜单与历史记录。
       </text>
     </view>
 
     <view class="card">
       <text class="block-title">数据如何使用</text>
       <text class="paragraph">
-        所有数据按家庭隔离，只有同一家庭的成员可以访问。我们不会将数据用于广告、
-        画像或提供给任何第三方，也不会在家庭之外分享。
+        你的菜谱、菜品图片和点菜记录仅保存在个人空间中，仅你本人可以查看和编辑。
+        数据不会公开给其他用户，也不会用于广告、画像或提供给任何第三方。
       </text>
     </view>
 
     <view class="card">
       <text class="block-title">你的权利</text>
       <text class="paragraph">
-        你可以随时修改昵称头像、退出家庭；家庭创建者可以删除菜品与活动。
+        你可以随时修改昵称头像，编辑或删除自己的菜品和点菜记录。
         如需彻底删除账号及数据，可通过下方联系方式告知我们。
       </text>
     </view>
@@ -52,7 +52,7 @@
     </view>
 
     <view class="foot">
-      <text>用心做饭，好好吃饭</text>
+      <text>记录每一顿想吃的菜</text>
     </view>
   </view>
 </template>

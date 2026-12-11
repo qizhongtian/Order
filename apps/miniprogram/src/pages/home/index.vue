@@ -4,7 +4,7 @@
       <template #left>
         <view class="brand">
           <text class="brand-mark">🍲</text>
-          <text class="brand-text">今天吃什么</text>
+          <text class="brand-text">个人菜谱</text>
         </view>
       </template>
       <template #right>
@@ -21,62 +21,42 @@
     <view v-else-if="!home" class="state">
       <AppEmpty
         icon="🥣"
-        title="还没有家庭数据"
-        desc="创建一个家庭，或输入邀请码加入家人的家庭"
-        action-text="去创建 / 加入"
-        @action="goSetup"
+        title="个人菜谱初始化失败"
+        desc="请检查网络后重新加载"
+        action-text="重新加载"
+        @action="bootstrap"
       />
     </view>
 
     <view v-else class="content">
-      <!-- 家庭卡片 -->
       <view class="hero">
         <view class="hero-head">
           <view class="hero-title-wrap">
-            <text class="hero-title">{{ home.family.name }}</text>
-            <text class="hero-role">{{ roleText }}</text>
-          </view>
-          <view v-if="familyStore.families.length > 1" class="switch" @tap="chooseFamily">
-            <text>切换</text>
+            <text class="hero-title">我的菜谱</text>
+            <text class="hero-role">个人工具 · 仅自己可见</text>
           </view>
         </view>
-
-        <text v-if="home.family.announcement" class="announce">
-          “{{ home.family.announcement }}”
-        </text>
-
         <view class="hero-foot">
-          <view class="avatars">
-            <view
-              v-for="(m, i) in home.members.slice(0, 5)"
-              :key="m.userId"
-              class="avatar-item"
-              :style="{ zIndex: 10 - i }"
-            >
-              <AppAvatar :url="m.avatarUrl" :name="m.nickname" :size="56" />
-            </view>
-          </view>
-          <text class="member-count">{{ home.members.length }} 位家人一起吃饭</text>
+          <text class="member-count">记录想吃的菜和每次点菜结果</text>
         </view>
       </view>
 
-      <!-- 快捷入口 -->
       <view class="quick">
         <view class="quick-item" hover-class="quick-item--hover" @tap="goCreate">
           <view class="quick-icon quick-icon--primary"><text>＋</text></view>
-          <text class="quick-text">发起点菜</text>
+          <text class="quick-text">发起记录</text>
         </view>
         <view class="quick-item" hover-class="quick-item--hover" @tap="goDishes">
           <view class="quick-icon"><text>📖</text></view>
-          <text class="quick-text">家庭菜谱</text>
+          <text class="quick-text">我的菜谱</text>
         </view>
-        <view class="quick-item" hover-class="quick-item--hover" @tap="goInvite">
-          <view class="quick-icon"><text>💌</text></view>
-          <text class="quick-text">邀请家人</text>
+        <view class="quick-item" hover-class="quick-item--hover" @tap="goCategories">
+          <view class="quick-icon"><text>🗂️</text></view>
+          <text class="quick-text">分类管理</text>
         </view>
-        <view class="quick-item" hover-class="quick-item--hover" @tap="goMembers">
-          <view class="quick-icon"><text>👨‍👩‍👧</text></view>
-          <text class="quick-text">家庭成员</text>
+        <view class="quick-item" hover-class="quick-item--hover" @tap="goMeals">
+          <view class="quick-icon"><text>📝</text></view>
+          <text class="quick-text">点菜记录</text>
         </view>
       </view>
 
@@ -99,7 +79,7 @@
         <view v-else class="empty-block">
           <text class="empty-emoji">🍽️</text>
           <text class="empty-title">还没有进行中的点菜</text>
-          <text class="empty-desc">发起一次，让家人选想吃的菜</text>
+          <text class="empty-desc">发起一次，记录今天想吃的菜</text>
           <view class="btn btn--primary btn--sm empty-btn" hover-class="btn--hover" @tap="goCreate">
             发起点菜
           </view>
@@ -171,51 +151,31 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { ref } from 'vue';
 import { onLoad, onShow } from '@dcloudio/uni-app';
 import { getHome } from '@/api/family';
-import { joinFamily } from '@/api/family';
 import { useFamilyStore } from '@/stores/family';
 import { useUserStore } from '@/stores/user';
 import type { HomeData } from '@/types';
-import { ROLE_TEXT, formatDate } from '@/utils/format';
-import { STORAGE_KEYS } from '@/config';
+import { formatDate } from '@/utils/format';
 
 const userStore = useUserStore();
 const familyStore = useFamilyStore();
 
 const loading = ref(true);
 const home = ref<HomeData | null>(null);
-const roleText = computed(() => ROLE_TEXT[home.value?.family.myRole || ''] || '成员');
+
 
 async function bootstrap() {
   loading.value = true;
   try {
     await userStore.ensureLogin();
-    await handlePendingInvite();
-    const hasFamily = await familyStore.ensure();
-    if (!hasFamily) {
-      uni.reLaunch({ url: '/pages/auth/setup' });
-      return;
-    }
+    await familyStore.ensure();
     home.value = await getHome(familyStore.currentId);
   } catch (err) {
     console.error(err);
   } finally {
     loading.value = false;
-  }
-}
-
-/** 处理通过分享 / 邀请码进入的场景 */
-async function handlePendingInvite() {
-  const code = uni.getStorageSync(STORAGE_KEYS.inviteCode);
-  if (!code) return;
-  try {
-    await joinFamily(code);
-    uni.removeStorageSync(STORAGE_KEYS.inviteCode);
-    uni.showToast({ title: '已加入家庭', icon: 'success' });
-  } catch {
-    uni.removeStorageSync(STORAGE_KEYS.inviteCode);
   }
 }
 
@@ -233,25 +193,11 @@ onShow(() => {
   }
 });
 
-function chooseFamily() {
-  uni.showActionSheet({
-    itemList: familyStore.families.map((f) => f.name),
-    success: async (res) => {
-      const target = familyStore.families[res.tapIndex];
-      if (!target || target.id === familyStore.currentId) return;
-      await familyStore.switchTo(target.id);
-      home.value = await getHome(target.id);
-    },
-  });
-}
-
 const goMine = () => uni.switchTab({ url: '/pages/mine/index' });
 const goDishes = () => uni.switchTab({ url: '/pages/dishes/index' });
 const goMeals = () => uni.switchTab({ url: '/pages/meals/index' });
 const goCreate = () => uni.navigateTo({ url: '/pages/meals/create' });
-const goSetup = () => uni.reLaunch({ url: '/pages/auth/setup' });
-const goInvite = () => uni.navigateTo({ url: '/pages/mine/invite' });
-const goMembers = () => uni.navigateTo({ url: '/pages/mine/members' });
+const goCategories = () => uni.navigateTo({ url: '/pages/categories/index' });
 const goDish = (id: string) => uni.navigateTo({ url: `/pages/dishes/detail?id=${id}` });
 const goMeal = (id: string) => uni.navigateTo({ url: `/pages/meals/detail?id=${id}` });
 </script>
