@@ -23,7 +23,7 @@
     {
       "path": "pages/meals/index",
       "style": {
-        "navigationBarTitleText": "点菜记录",
+        "navigationBarTitleText": "点菜清单",
         "enablePullDownRefresh": true
       }
     },
@@ -44,13 +44,13 @@
     {
       "path": "pages/meals/create",
       "style": {
-        "navigationBarTitleText": "发起记录"
+        "navigationBarTitleText": "开始点菜"
       }
     },
     {
       "path": "pages/meals/detail",
       "style": {
-        "navigationBarTitleText": "点菜记录"
+        "navigationBarTitleText": "点菜清单"
       }
     },
 

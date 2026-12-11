@@ -32,7 +32,7 @@
 
         <view>
           <view v-if="!data.dishes.length" class="card">
-            <AppEmpty icon="🥢" title="还没有点菜记录" desc="选好菜后可以查看汇总" />
+            <AppEmpty icon="🥢" title="还没有点菜清单" desc="选好菜后可以查看汇总" />
           </view>
 
           <view v-for="dish in data.dishes" :key="dish.dishId" class="card dish-card">

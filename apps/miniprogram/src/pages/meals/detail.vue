@@ -19,7 +19,7 @@
 
 
           <view class="hero-foot">
-            <text class="personal-badge">个人记录</text>
+            <text class="personal-badge">个人清单</text>
             <text class="participant-text">仅自己可见</text>
           </view>
 
@@ -27,9 +27,7 @@
             <text class="countdown-dot" />
             <text class="countdown-text">{{ deadlineText(meal.deadlineAt) }}</text>
           </view>
-          <view v-if="meal.status === 'CANCELLED' && meal.cancelReason" class="countdown">
-            <text class="countdown-text">取消原因：{{ meal.cancelReason }}</text>
-          </view>
+
         </view>
 
         <view class="stats-card">
@@ -59,7 +57,7 @@
           </view>
 
           <view v-if="!groups.length" class="card">
-            <AppEmpty icon="🍳" title="还没有可选菜品" desc="先往我的菜谱里添加菜品吧" />
+            <AppEmpty icon="🍳" title="还没有可选菜品" desc="请稍后重新加载内置菜谱" />
           </view>
 
           <view v-for="group in groups" :key="group.name" class="cat-block">
@@ -123,7 +121,7 @@
         <view v-if="meal.isAdmin" class="section">
           <view class="card action-card">
             <view class="action-row" @tap="openAdminMenu">
-              <text>记录管理</text>
+              <text>清单管理</text>
               <text class="action-arrow">›</text>
             </view>
           </view>
@@ -325,7 +323,7 @@ function openAdminMenu() {
 
   if (meal.value.status === 'DRAFT') {
     actions.push({
-      label: '发布记录',
+      label: '发布清单',
       run: async () => {
         await publishMeal(mealId.value);
         uni.showToast({ title: '已发布', icon: 'success' });
@@ -371,10 +369,10 @@ function openAdminMenu() {
   });
   if (['DRAFT', 'OPEN', 'CLOSED'].includes(meal.value.status)) {
     actions.push({
-      label: '取消记录',
+      label: '取消清单',
       run: () => {
         uni.showModal({
-          title: '取消记录',
+          title: '取消清单',
           content: '确定取消这次点菜吗？取消后不能继续修改。',
           confirmColor: '#D95C52',
           success: async (res) => {

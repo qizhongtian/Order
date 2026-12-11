@@ -1,8 +1,8 @@
 <template>
   <view class="page create">
     <view class="card intro">
-      <text class="intro-title">新建点菜记录</text>
-      <text class="intro-desc">使用内置菜谱，只记录菜品和份数，不生成自由文本或图片内容。</text>
+      <text class="intro-title">开始点菜</text>
+      <text class="intro-desc">使用内置菜谱，只需选择菜品和份数，不生成自由文本或图片内容。</text>
     </view>
 
     <view class="form-card">
@@ -59,11 +59,11 @@
 
     <view class="section">
       <view class="section-head">
-        <text class="section-title">记录内容</text>
+        <text class="section-title">点菜内容</text>
       </view>
       <view class="form-card info-card">
         <text class="info-title">全部内置菜谱可选</text>
-        <text class="info-desc">你只需要选择菜品和份数，记录会自动保存。</text>
+        <text class="info-desc">你只需要选择菜品和份数，清单会自动保存。</text>
       </view>
     </view>
 

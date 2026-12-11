@@ -4,7 +4,7 @@
       <AppAvatar :url="userStore.avatar" :name="userStore.nickname" :size="120" :radius="60" />
       <view class="profile-info">
         <text class="nickname">{{ userStore.nickname }}</text>
-        <text class="role">内置菜谱与结构记录工具</text>
+        <text class="role">内置菜谱与点菜清单工具</text>
       </view>
 
     </view>
@@ -13,7 +13,7 @@
       <view class="personal-left">
         <text class="personal-label">我的菜谱</text>
         <text class="personal-name">内置菜谱空间</text>
-        <text class="personal-meta">{{ familyStore.current?.dishCount || 0 }} 道菜 · {{ stats.created }} 次点菜记录</text>
+        <text class="personal-meta">{{ familyStore.current?.dishCount || 0 }} 道菜 · {{ stats.created }} 次点菜清单</text>
       </view>
       <text class="arrow">›</text>
     </view>
@@ -21,7 +21,7 @@
     <view class="quick-stats">
       <view class="qs-item" @tap="goMeals">
         <text class="qs-value">{{ stats.created }}</text>
-        <text class="qs-label">点菜记录</text>
+        <text class="qs-label">点菜清单</text>
       </view>
       <view class="qs-divider" />
       <view class="qs-item" @tap="goDishes">
@@ -45,7 +45,7 @@
     </view>
 
     <view class="version">
-      <text>点菜清单 v1.1.0</text>
+      <text>点菜清单 v1.1.1</text>
     </view>
   </view>
 </template>

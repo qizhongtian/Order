@@ -33,18 +33,18 @@
         <view class="hero-head">
           <view class="hero-title-wrap">
             <text class="hero-title">内置菜谱</text>
-            <text class="hero-role">只读菜谱 · 结构化记录</text>
+            <text class="hero-role">只读菜谱 · 结构化点菜</text>
           </view>
         </view>
         <view class="hero-foot">
-          <text class="member-count">内置菜谱 · 结构化点菜记录</text>
+          <text class="member-count">内置菜谱 · 点菜清单</text>
         </view>
       </view>
 
       <view class="quick">
         <view class="quick-item" hover-class="quick-item--hover" @tap="goCreate">
           <view class="quick-icon quick-icon--primary"><text>＋</text></view>
-          <text class="quick-text">发起记录</text>
+          <text class="quick-text">开始点菜</text>
         </view>
         <view class="quick-item" hover-class="quick-item--hover" @tap="goDishes">
           <view class="quick-icon"><text>📖</text></view>
@@ -56,7 +56,7 @@
         </view>
         <view class="quick-item" hover-class="quick-item--hover" @tap="goMeals">
           <view class="quick-icon"><text>📝</text></view>
-          <text class="quick-text">点菜记录</text>
+          <text class="quick-text">点菜清单</text>
         </view>
       </view>
 
@@ -79,9 +79,9 @@
         <view v-else class="empty-block">
           <text class="empty-emoji">🍽️</text>
           <text class="empty-title">还没有进行中的点菜</text>
-          <text class="empty-desc">发起一次，记录今天想吃的菜</text>
+          <text class="empty-desc">创建一份清单，选择今天想吃的菜</text>
           <view class="btn btn--primary btn--sm empty-btn" hover-class="btn--hover" @tap="goCreate">
-            发起点菜
+            开始点菜
           </view>
         </view>
       </view>
