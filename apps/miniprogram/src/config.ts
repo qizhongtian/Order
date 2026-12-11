@@ -23,7 +23,7 @@ export const CLOUD_RUN = {
 };
 
 /** 图片上传与静态资源域名（云托管模式也必须有） */
-export const ASSET_BASE_URL = 'https://family-menu-363113-6-1556265402.sh.run.tcloudbase.com';
+export const ASSET_BASE_URL = 'https://family-menu-personal-363113-6-1556265402.sh.run.tcloudbase.com';
 
 /**
  * 上传接口完整地址
