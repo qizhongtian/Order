@@ -2,8 +2,8 @@
   "name": "点菜清单",
   "appid": "",
   "description": "内置菜谱与结构化点菜清单工具",
-  "versionName": "1.1.1",
-  "versionCode": "111",
+  "versionName": "1.1.2",
+  "versionCode": "112",
   "transformPx": false,
   "app-plus": {
     "usingComponents": true,

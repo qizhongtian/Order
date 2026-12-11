@@ -3,7 +3,7 @@
     <view class="logo">
       <text class="logo-emoji">🍲</text>
       <text class="logo-name">点菜清单</text>
-      <text class="logo-version">v1.1.1</text>
+      <text class="logo-version">v1.1.2</text>
     </view>
 
     <view class="card">
