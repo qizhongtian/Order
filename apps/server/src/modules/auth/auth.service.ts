@@ -43,7 +43,7 @@ export class AuthService {
       create: {
         openid,
         unionid,
-        nickname: dto.nickname || '家人',
+        nickname: dto.nickname || '我',
         avatarUrl: dto.avatarUrl || null,
       },
       update: {

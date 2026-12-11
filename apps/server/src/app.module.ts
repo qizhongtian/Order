@@ -10,7 +10,6 @@ import { CategoriesModule } from './modules/categories/categories.module';
 import { DishesModule } from './modules/dishes/dishes.module';
 import { FamiliesModule } from './modules/families/families.module';
 import { MealsModule } from './modules/meals/meals.module';
-import { UploadsModule } from './modules/uploads/uploads.module';
 import { UsersModule } from './modules/users/users.module';
 import { PrismaModule } from './prisma/prisma.module';
 
@@ -33,7 +32,6 @@ import { PrismaModule } from './prisma/prisma.module';
     FamiliesModule,
     CategoriesModule,
     DishesModule,
-    UploadsModule,
     MealsModule,
   ],
   controllers: [HealthController],

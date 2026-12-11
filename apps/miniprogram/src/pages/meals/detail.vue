@@ -14,9 +14,9 @@
           <view class="hero-meta">
             <text>{{ formatFullDate(meal.mealDate) }} {{ weekdayText(meal.mealDate) }}</text>
             <text v-if="meal.mealTime"> · {{ meal.mealTime }}</text>
-            <text v-if="meal.location"> · {{ meal.location }}</text>
+
           </view>
-          <text v-if="meal.description" class="hero-desc">{{ meal.description }}</text>
+
 
           <view class="hero-foot">
             <text class="personal-badge">个人记录</text>
@@ -54,13 +54,7 @@
             <text class="section-title">菜品</text>
             <view class="section-actions">
               <text class="section-more" @tap="goSummary">汇总 ›</text>
-              <text
-                v-if="canEditDishes"
-                class="section-more"
-                @tap="addDishes"
-              >
-                添加菜品 ›
-              </text>
+
             </view>
           </view>
 
@@ -97,15 +91,12 @@
                   </view>
                 </view>
 
-                <view class="dish-main" @tap="onDishTap(dish)">
+                <view class="dish-main" @tap="openDish(dish.id)">
                   <view class="dish-name-row">
                     <text class="dish-name">{{ dish.name }}</text>
                     <text v-if="dish.spicyLevel !== 'NONE'" class="spicy">辣</text>
                   </view>
-                  <view v-if="dish.myQuantity" class="selectors">
-                    <text class="selector">已选 {{ dish.myQuantity }} 份</text>
-                    <text v-if="dish.myNote" class="selector">{{ dish.myNote }}</text>
-                  </view>
+                  <text v-if="dish.myQuantity" class="dish-sub">已选 {{ dish.myQuantity }} 份</text>
                   <text v-else class="dish-sub">未选择</text>
                 </view>
 
@@ -245,9 +236,6 @@ const dirty = computed(() => {
   return false;
 });
 
-const canEditDishes = computed(
-  () => !!meal.value?.isAdmin && ['DRAFT', 'OPEN'].includes(meal.value?.status || ''),
-);
 
 const emojiOf = (type: string) => DISH_TYPE_EMOJI[type] || '🍽️';
 
@@ -283,27 +271,6 @@ function setQuantity(dishId: string, value: number) {
   quantities[dishId] = value;
 }
 
-function onDishTap(dish: MealDishItem) {
-  if (!meal.value?.canSelect) {
-    openDish(dish.id);
-    return;
-  }
-  if ((quantities[dish.id] || 0) === 0) return;
-  uni.showModal({
-    title: dish.name,
-    editable: true,
-    placeholderText: '添加备注，例如：少辣、多加汤汁',
-    content: dish.myNote || '',
-    confirmText: '保存备注',
-    success: (res) => {
-      if (res.confirm) {
-        notes.value[dish.id] = (res.content || '').trim();
-      }
-    },
-  });
-}
-
-const notes = ref<Record<string, string>>({});
 
 function openDish(dishId: string) {
   uni.navigateTo({ url: `/pages/dishes/detail?id=${dishId}` });
@@ -318,7 +285,6 @@ async function submitSelections() {
       .map(([dishId, quantity]) => ({
         dishId,
         quantity,
-        note: notes.value[dishId] || undefined,
       }));
     await putSelections(meal.value.id, items);
     uni.showToast({ title: '点菜已保存', icon: 'success' });
@@ -330,13 +296,6 @@ async function submitSelections() {
   }
 }
 
-function addDishes() {
-  uni.setStorageSync(
-    'fm_pick_context',
-    JSON.stringify({ mode: 'add', mealId: mealId.value }),
-  );
-  uni.navigateTo({ url: '/pages/meals/select' });
-}
 
 function goSummary() {
   uni.navigateTo({ url: `/pages/meals/summary?id=${mealId.value}` });

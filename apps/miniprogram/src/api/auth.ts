@@ -15,7 +15,3 @@ export function wechatLogin(payload: {
 export function getMe() {
   return http.get<UserProfile>('/users/me');
 }
-
-export function updateMe(payload: { nickname?: string; avatarUrl?: string }) {
-  return http.patch<UserProfile>('/users/me', payload);
-}

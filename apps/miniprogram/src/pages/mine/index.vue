@@ -4,17 +4,15 @@
       <AppAvatar :url="userStore.avatar" :name="userStore.nickname" :size="120" :radius="60" />
       <view class="profile-info">
         <text class="nickname">{{ userStore.nickname }}</text>
-        <text class="role">个人菜谱工具</text>
+        <text class="role">内置菜谱与结构记录工具</text>
       </view>
-      <view class="edit" hover-class="edit--hover" @tap="goProfile">
-        <text>编辑</text>
-      </view>
+
     </view>
 
     <view class="personal-card" @tap="goDishes">
       <view class="personal-left">
         <text class="personal-label">我的菜谱</text>
-        <text class="personal-name">私密个人空间</text>
+        <text class="personal-name">内置菜谱空间</text>
         <text class="personal-meta">{{ familyStore.current?.dishCount || 0 }} 道菜 · {{ stats.created }} 次点菜记录</text>
       </view>
       <text class="arrow">›</text>
@@ -28,16 +26,12 @@
       <view class="qs-divider" />
       <view class="qs-item" @tap="goDishes">
         <text class="qs-value">{{ familyStore.current?.dishCount || 0 }}</text>
-        <text class="qs-label">我的菜品</text>
+        <text class="qs-label">内置菜品</text>
       </view>
     </view>
 
     <view class="menu">
-      <view class="menu-item" hover-class="menu-item--hover" @tap="goCategories">
-        <text class="menu-icon">🗂️</text>
-        <text class="menu-text">分类管理</text>
-        <text class="arrow">›</text>
-      </view>
+
       <view class="menu-item" hover-class="menu-item--hover" @tap="goAbout">
         <text class="menu-icon">🛡️</text>
         <text class="menu-text">关于与隐私</text>
@@ -51,7 +45,7 @@
     </view>
 
     <view class="version">
-      <text>今天吃什么 v1.0.5</text>
+      <text>点菜清单 v1.1.0</text>
     </view>
   </view>
 </template>
@@ -78,12 +72,7 @@ onShow(async () => {
   }
 });
 
-function goProfile() {
-  uni.navigateTo({ url: '/pages/mine/profile' });
-}
-function goCategories() {
-  uni.navigateTo({ url: '/pages/categories/index' });
-}
+
 function goAbout() {
   uni.navigateTo({ url: '/pages/mine/about' });
 }

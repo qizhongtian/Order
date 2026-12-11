@@ -1,26 +1,17 @@
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  Param,
-  Patch,
-  Post,
-  Query,
-} from '@nestjs/common';
+import { Controller, Get, Param, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUserId } from '../../common/decorators/current-user.decorator';
 import { DishesService } from './dishes.service';
-import { CreateDishDto, QueryDishesDto, UpdateDishDto } from './dto/dish.dto';
+import { QueryDishesDto } from './dto/dish.dto';
 
-@ApiTags('菜品')
+@ApiTags('内置菜谱')
 @ApiBearerAuth()
 @Controller()
 export class DishesController {
   constructor(private readonly dishesService: DishesService) {}
 
   @Get('families/:familyId/dishes')
-  @ApiOperation({ summary: '菜品列表（分页、搜索、筛选）' })
+  @ApiOperation({ summary: '内置菜谱列表（只读）' })
   list(
     @CurrentUserId() userId: string,
     @Param('familyId') familyId: string,
@@ -41,35 +32,9 @@ export class DishesController {
     return this.dishesService.recommend(familyId, userId, 6);
   }
 
-  @Post('families/:familyId/dishes')
-  @ApiOperation({ summary: '新增菜品（管理员）' })
-  create(
-    @CurrentUserId() userId: string,
-    @Param('familyId') familyId: string,
-    @Body() dto: CreateDishDto,
-  ) {
-    return this.dishesService.create(familyId, userId, dto);
-  }
-
   @Get('dishes/:id')
-  @ApiOperation({ summary: '菜品详情' })
+  @ApiOperation({ summary: '内置菜谱详情（只读）' })
   detail(@CurrentUserId() userId: string, @Param('id') id: string) {
     return this.dishesService.detail(id, userId);
-  }
-
-  @Patch('dishes/:id')
-  @ApiOperation({ summary: '修改菜品（管理员）' })
-  update(
-    @CurrentUserId() userId: string,
-    @Param('id') id: string,
-    @Body() dto: UpdateDishDto,
-  ) {
-    return this.dishesService.update(id, userId, dto);
-  }
-
-  @Delete('dishes/:id')
-  @ApiOperation({ summary: '删除菜品（软删除，管理员）' })
-  remove(@CurrentUserId() userId: string, @Param('id') id: string) {
-    return this.dishesService.remove(id, userId);
   }
 }

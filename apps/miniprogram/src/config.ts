@@ -9,7 +9,6 @@
  * 模式二（微信云托管）：API_MODE = 'cloudrun'
  *   通过 wx.cloud.callContainer 走微信内网，不需要域名、不需要域名备案。
  *   只需填写 CLOUD_RUN.env（环境 ID）与 CLOUD_RUN.service（服务名）。
- *   图片上传仍需要一个可访问域名，填在 ASSET_BASE_URL。
  */
 export const API_MODE: 'http' | 'cloudrun' = 'cloudrun';
 
@@ -22,19 +21,6 @@ export const CLOUD_RUN = {
   service: 'family-menu-personal',
 };
 
-/** 图片上传与静态资源域名（云托管模式也必须有） */
-export const ASSET_BASE_URL = 'https://family-menu-personal-363113-6-1556265402.sh.run.tcloudbase.com';
-
-/**
- * 上传接口完整地址
- * - http 模式：走 API_BASE_URL 同源，即 /api/v1/uploads
- * - cloudrun 模式：走 ASSET_BASE_URL（必须是对外可访问的 https 域名，
- *   见 docs/deployment.md 3.7，容器默认公网域名仅适合测试）
- */
-export const UPLOAD_URL =
-  API_MODE === 'cloudrun'
-    ? `${ASSET_BASE_URL.replace(/\/$/, '')}/api/v1/uploads`
-    : `${API_BASE_URL.replace(/\/$/, '')}/uploads`;
 
 export const STORAGE_KEYS = {
   token: 'fm_token',

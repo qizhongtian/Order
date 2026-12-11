@@ -10,13 +10,13 @@
       "path": "pages/home/index",
       "style": {
         "navigationStyle": "custom",
-        "navigationBarTitleText": "个人菜谱"
+        "navigationBarTitleText": "点菜清单"
       }
     },
     {
       "path": "pages/dishes/index",
       "style": {
-        "navigationBarTitleText": "我的菜谱",
+        "navigationBarTitleText": "内置菜谱",
         "enablePullDownRefresh": true
       }
     },
@@ -39,18 +39,8 @@
         "navigationBarTitleText": "菜品详情"
       }
     },
-    {
-      "path": "pages/dishes/edit",
-      "style": {
-        "navigationBarTitleText": "编辑菜品"
-      }
-    },
-    {
-      "path": "pages/categories/index",
-      "style": {
-        "navigationBarTitleText": "分类管理"
-      }
-    },
+
+
     {
       "path": "pages/meals/create",
       "style": {
@@ -63,24 +53,14 @@
         "navigationBarTitleText": "点菜记录"
       }
     },
-    {
-      "path": "pages/meals/select",
-      "style": {
-        "navigationBarTitleText": "选择菜品"
-      }
-    },
+
     {
       "path": "pages/meals/summary",
       "style": {
         "navigationBarTitleText": "点菜汇总"
       }
     },
-    {
-      "path": "pages/mine/profile",
-      "style": {
-        "navigationBarTitleText": "个人资料"
-      }
-    },
+
     {
       "path": "pages/mine/about",
       "style": {
@@ -90,7 +70,7 @@
   ],
   "globalStyle": {
     "navigationBarTextStyle": "black",
-    "navigationBarTitleText": "个人菜谱",
+    "navigationBarTitleText": "点菜清单",
     "navigationBarBackgroundColor": "#FFF9F2",
     "backgroundColor": "#FFF9F2",
     "backgroundColorTop": "#FFF9F2",

@@ -74,15 +74,6 @@ export class MealsController {
     return this.mealsService.detail(id, userId);
   }
 
-  @Patch('meals/:id')
-  @ApiOperation({ summary: '修改活动（管理员）' })
-  update(
-    @CurrentUserId() userId: string,
-    @Param('id') id: string,
-    @Body() dto: UpdateMealDto,
-  ) {
-    return this.mealsService.update(id, userId, dto);
-  }
 
   @Post('meals/:id/publish')
   @ApiOperation({ summary: '发布活动' })
@@ -112,25 +103,6 @@ export class MealsController {
     return this.mealsService.complete(id, userId);
   }
 
-  @Post('meals/:id/dishes')
-  @ApiOperation({ summary: '把菜品加入本次活动（管理员）' })
-  addDishes(
-    @CurrentUserId() userId: string,
-    @Param('id') id: string,
-    @Body() dto: AddMealDishesDto,
-  ) {
-    return this.mealsService.addDishes(id, userId, dto);
-  }
-
-  @Delete('meals/:id/dishes/:dishId')
-  @ApiOperation({ summary: '从本次活动移除菜品（管理员）' })
-  removeDish(
-    @CurrentUserId() userId: string,
-    @Param('id') id: string,
-    @Param('dishId') dishId: string,
-  ) {
-    return this.mealsService.removeDish(id, userId, dishId);
-  }
 
   @Put('meals/:id/selections')
   @ApiOperation({ summary: '提交 / 更新我的点菜（全量覆盖）' })

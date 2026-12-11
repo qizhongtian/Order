@@ -45,10 +45,8 @@
     <view v-else-if="!items.length" class="state">
       <AppEmpty
         icon="📖"
-        title="还没有菜品"
-        desc="把家里的拿手菜加进来，点菜时就能直接选"
-        :action-text="canEdit ? '添加第一道菜' : ''"
-        @action="goCreate"
+        title="还没有内置菜谱"
+        desc="请重新进入页面加载内置菜谱"
       />
     </view>
 
@@ -65,14 +63,12 @@
       <text>没有更多啦</text>
     </view>
 
-    <view v-if="canEdit" class="fab" hover-class="fab--hover" @tap="goCreate">
-      <text>＋</text>
-    </view>
+
   </view>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { ref } from 'vue';
 import { onPullDownRefresh, onReachBottom, onShow } from '@dcloudio/uni-app';
 import { listCategories, listDishes } from '@/api/dish';
 import { useFamilyStore } from '@/stores/family';
@@ -90,8 +86,6 @@ const total = ref(0);
 const hasMore = ref(true);
 const loading = ref(false);
 const loadingMore = ref(false);
-
-const canEdit = computed(() => familyStore.isAdmin);
 
 async function loadCategories() {
   if (!familyStore.currentId) return;
@@ -162,7 +156,6 @@ onReachBottom(() => {
 });
 
 const goDetail = (id: string) => uni.navigateTo({ url: `/pages/dishes/detail?id=${id}` });
-const goCreate = () => uni.navigateTo({ url: '/pages/dishes/edit' });
 </script>
 
 <style lang="scss" scoped>

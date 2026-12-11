@@ -20,9 +20,6 @@ export function getMeal(mealId: string) {
   return http.get<MealDetail>(`/meals/${mealId}`);
 }
 
-export function updateMeal(mealId: string, payload: Record<string, any>) {
-  return http.patch<MealDetail>(`/meals/${mealId}`, payload);
-}
 
 export function publishMeal(mealId: string) {
   return http.post(`/meals/${mealId}/publish`);
@@ -48,12 +45,8 @@ export function removeMealDish(mealId: string, dishId: string) {
   return http.delete(`/meals/${mealId}/dishes/${dishId}`);
 }
 
-export function putSelections(
-  mealId: string,
-  items: { dishId: string; quantity: number; note?: string }[],
-  targetUserId?: string,
-) {
-  return http.put(`/meals/${mealId}/selections`, { items, targetUserId });
+export function putSelections(mealId: string, items: { dishId: string; quantity: number }[]) {
+  return http.put(`/meals/${mealId}/selections`, { items });
 }
 
 export function getSelections(mealId: string) {

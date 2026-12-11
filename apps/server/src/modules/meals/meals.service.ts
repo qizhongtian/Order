@@ -24,6 +24,14 @@ function toDateOnly(value: string): Date {
   return new Date(`${value}T00:00:00.000Z`);
 }
 
+const MEAL_TITLES: Record<string, string> = {
+  BREAKFAST: '早餐',
+  LUNCH: '午餐',
+  DINNER: '晚餐',
+  PARTY: '聚餐',
+  CUSTOM: '点菜',
+};
+
 const MEAL_BRIEF_INCLUDE = {
   creator: { select: { id: true, nickname: true, avatarUrl: true } },
   _count: { select: { selections: true, participants: true, mealDishes: true, snapshots: true } },
@@ -87,7 +95,7 @@ export class MealsService {
           location: meal.location,
           deadlineAt: meal.deadlineAt,
           status: meal.status,
-          creatorName: meal.creator.nickname || '家人',
+          creatorName: meal.creator.nickname || '我',
           creatorAvatar: meal.creator.avatarUrl,
           participantCount: meal._count.participants,
           selectionCount: meal._count.selections,
@@ -137,7 +145,7 @@ export class MealsService {
         status: meal.status,
         participantCount: meal._count.participants,
         dishCount: meal._count.snapshots || meal._count.mealDishes,
-        creatorName: meal.creator.nickname || '家人',
+        creatorName: meal.creator.nickname || '我',
       })),
       page,
       pageSize,
@@ -162,27 +170,27 @@ export class MealsService {
     });
     const memberIds = new Set(members.map((m) => m.userId));
 
-    let participantIds = dto.participantIds?.length
-      ? dto.participantIds.filter((id) => memberIds.has(id))
-      : members.map((m) => m.userId);
+    const participantIds = members.map((m) => m.userId);
     if (!participantIds.includes(userId)) participantIds.push(userId);
 
     const dishIds = await this.filterValidDishIds(familyId, dto.dishIds || []);
+    const mealType = dto.mealType || 'DINNER';
+    const title = `${MEAL_TITLES[mealType] || '用餐'}点菜 · ${dto.mealDate}`;
 
     const meal = await this.prisma.$transaction(async (tx) => {
       const created = await tx.meal.create({
         data: {
           familyId,
-          title: dto.title.trim(),
-          mealType: dto.mealType || 'DINNER',
+          title,
+          mealType,
           mealDate,
           mealTime: dto.mealTime || null,
-          location: dto.location || null,
+          location: null,
           deadlineAt,
-          description: dto.description || null,
+          description: null,
           maxPerDish: dto.maxPerDish ?? 20,
           maxDishes: dto.maxDishes ?? null,
-          showOthers: dto.showOthers ?? true,
+          showOthers: false,
           status: 'DRAFT',
           createdBy: userId,
         },
@@ -222,15 +230,14 @@ export class MealsService {
       throw new BadRequestException('当前状态不能修改活动');
     }
 
+    const nextType = dto.mealType || meal.mealType;
+    const nextDate = dto.mealDate || meal.mealDate.toISOString().slice(0, 10);
     const data: Prisma.MealUpdateInput = {
-      title: dto.title?.trim(),
+      title: `${MEAL_TITLES[nextType] || '用餐'}点菜 · ${nextDate}`,
       mealType: dto.mealType,
       mealTime: dto.mealTime,
-      location: dto.location,
-      description: dto.description,
       maxPerDish: dto.maxPerDish,
       maxDishes: dto.maxDishes,
-      showOthers: dto.showOthers,
     };
     if (dto.mealDate) data.mealDate = toDateOnly(dto.mealDate);
     if (dto.deadlineAt) data.deadlineAt = new Date(dto.deadlineAt);
@@ -249,26 +256,6 @@ export class MealsService {
       ]);
     }
 
-    if (dto.participantIds) {
-      const members = await this.prisma.familyMember.findMany({
-        where: { familyId: meal.familyId, status: 'ACTIVE' },
-        select: { userId: true },
-      });
-      const memberIds = new Set(members.map((m) => m.userId));
-      const ids = dto.participantIds.filter((id) => memberIds.has(id));
-      await this.prisma.$transaction([
-        this.prisma.mealParticipant.deleteMany({
-          where: { mealId, userId: { notIn: ids.length ? ids : ['__none__'] } },
-        }),
-        ...ids.map((uid) =>
-          this.prisma.mealParticipant.upsert({
-            where: { mealId_userId: { mealId, userId: uid } },
-            create: { mealId, familyId: meal.familyId, userId: uid },
-            update: { status: 'JOINED' },
-          }),
-        ),
-      ]);
-    }
 
     await this.audit.log({
       actorUserId: userId,
@@ -325,7 +312,7 @@ export class MealsService {
 
     await this.prisma.meal.update({
       where: { id: mealId },
-      data: { status: 'CANCELLED', cancelReason: dto.reason || null },
+      data: { status: 'CANCELLED', cancelReason: null },
     });
     await this.audit.log({
       actorUserId: userId,
@@ -333,7 +320,6 @@ export class MealsService {
       action: 'MEAL_CANCELLED',
       targetType: 'MEAL',
       targetId: mealId,
-      metadata: { reason: dto.reason },
     });
     return { success: true, status: 'CANCELLED' };
   }
@@ -405,10 +391,7 @@ export class MealsService {
     if (member.role === 'VIEWER') throw new ForbiddenException('只读成员不能点菜');
 
     const isAdmin = member.role === 'OWNER' || member.role === 'ADMIN';
-    const targetUserId = dto.targetUserId && dto.targetUserId !== userId ? dto.targetUserId : userId;
-    if (targetUserId !== userId && !isAdmin) {
-      throw new ForbiddenException('只有管理员可以代成员点菜');
-    }
+    const targetUserId = userId;
 
     this.assertCanSelect(meal, isAdmin);
 
@@ -457,7 +440,7 @@ export class MealsService {
             userId: targetUserId,
             dishId: item.dishId,
             quantity: item.quantity,
-            note: item.note || null,
+            note: null,
             createdBy: userId,
           },
         });
@@ -514,7 +497,7 @@ export class MealsService {
         .filter((r) => r.userId === userId)
         .map((r) => ({
           userId: r.userId,
-          nickname: r.user.nickname || '家人',
+          nickname: r.user.nickname || '我',
           dishId: r.dishId,
           dishName: r.dish.name,
           quantity: r.quantity,
@@ -524,7 +507,7 @@ export class MealsService {
 
     return rows.map((r) => ({
       userId: r.userId,
-      nickname: r.user.nickname || '家人',
+      nickname: r.user.nickname || '我',
       avatarUrl: r.user.avatarUrl,
       dishId: r.dishId,
       dishName: r.dish.name,
@@ -594,11 +577,11 @@ export class MealsService {
       item.finalQuantity += row.quantity;
       item.selectors.push({
         userId: row.userId,
-        nickname: row.user.nickname || '家人',
+        nickname: row.user.nickname || '我',
         quantity: row.quantity,
-        note: row.note,
+        note: null,
       });
-      if (row.note) item.notes.push(`${row.user.nickname || '家人'}：${row.note}`);
+      if (row.note) item.notes.push(`${row.user.nickname || '我'}：${row.note}`);
     }
 
     // 已确认活动使用快照数据，保证历史菜单不受菜品后续修改影响
@@ -624,7 +607,7 @@ export class MealsService {
         const mine = rows.filter((r) => r.userId === p.userId);
         return {
           userId: p.userId,
-          nickname: p.user.nickname || '家人',
+          nickname: p.user.nickname || '我',
           avatarUrl: p.user.avatarUrl,
           status: p.status,
           dishCount: mine.length,
@@ -711,7 +694,6 @@ export class MealsService {
       }
       const item = grouped.get(key);
       item.quantity += row.quantity;
-      if (row.note) item.notes.push(row.note);
     }
 
     const adjustments = new Map((dto.adjustments || []).map((a) => [a.dishId, a.finalQuantity]));
@@ -726,7 +708,7 @@ export class MealsService {
           coverImage: item.coverImage,
           categoryName: item.categoryName,
           finalQuantity: adjusted === undefined ? item.quantity : adjusted,
-          noteSummary: item.notes.length ? Array.from(new Set(item.notes)).join('；') : null,
+          noteSummary: null,
         };
       })
       .filter((item) => item.finalQuantity > 0);
@@ -775,17 +757,12 @@ export class MealsService {
     const dateStr = tomorrow.toISOString().slice(0, 10);
 
     return this.create(familyId, userId, {
-      title: `${source.title}（复制）`,
       mealType: source.mealType,
       mealDate: dateStr,
       mealTime: source.mealTime || undefined,
-      location: source.location || undefined,
-      description: source.description || undefined,
       maxPerDish: source.maxPerDish,
       maxDishes: source.maxDishes || undefined,
-      showOthers: source.showOthers,
       dishIds,
-      participantIds: source.participants.map((p) => p.userId),
     });
   }
 
@@ -847,7 +824,7 @@ export class MealsService {
             isAdmin || fresh.showOthers
               ? dishSelections.map((s) => ({
                   userId: s.userId,
-                  nickname: s.user.nickname || '家人',
+                  nickname: s.user.nickname || '我',
                   quantity: s.quantity,
                   note: s.note,
                 }))
@@ -881,7 +858,7 @@ export class MealsService {
       canSelect: this.canSelect(fresh, isAdmin),
       participants: participants.map((p) => ({
         userId: p.userId,
-        nickname: p.user.nickname || '家人',
+        nickname: p.user.nickname || '我',
         avatarUrl: p.user.avatarUrl,
         status: p.status,
       })),

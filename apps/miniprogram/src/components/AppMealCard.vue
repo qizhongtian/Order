@@ -7,8 +7,8 @@
           <text>{{ formatDate(meal.mealDate) }} {{ weekdayText(meal.mealDate) }}</text>
           <text v-if="meal.mealTime" class="sep">·</text>
           <text v-if="meal.mealTime">{{ meal.mealTime }}</text>
-          <text v-if="meal.location" class="sep">·</text>
-          <text v-if="meal.location">{{ meal.location }}</text>
+
+
         </view>
       </view>
       <AppTag :text="statusText" :type="statusType" />

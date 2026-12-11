@@ -4,7 +4,7 @@
       <template #left>
         <view class="brand">
           <text class="brand-mark">🍲</text>
-          <text class="brand-text">个人菜谱</text>
+          <text class="brand-text">点菜清单</text>
         </view>
       </template>
       <template #right>
@@ -32,12 +32,12 @@
       <view class="hero">
         <view class="hero-head">
           <view class="hero-title-wrap">
-            <text class="hero-title">我的菜谱</text>
-            <text class="hero-role">个人工具 · 仅自己可见</text>
+            <text class="hero-title">内置菜谱</text>
+            <text class="hero-role">只读菜谱 · 结构化记录</text>
           </view>
         </view>
         <view class="hero-foot">
-          <text class="member-count">记录想吃的菜和每次点菜结果</text>
+          <text class="member-count">内置菜谱 · 结构化点菜记录</text>
         </view>
       </view>
 
@@ -50,9 +50,9 @@
           <view class="quick-icon"><text>📖</text></view>
           <text class="quick-text">我的菜谱</text>
         </view>
-        <view class="quick-item" hover-class="quick-item--hover" @tap="goCategories">
-          <view class="quick-icon"><text>🗂️</text></view>
-          <text class="quick-text">分类管理</text>
+        <view class="quick-item" hover-class="quick-item--hover" @tap="goAbout">
+          <view class="quick-icon"><text>ℹ️</text></view>
+          <text class="quick-text">使用说明</text>
         </view>
         <view class="quick-item" hover-class="quick-item--hover" @tap="goMeals">
           <view class="quick-icon"><text>📝</text></view>
@@ -197,7 +197,7 @@ const goMine = () => uni.switchTab({ url: '/pages/mine/index' });
 const goDishes = () => uni.switchTab({ url: '/pages/dishes/index' });
 const goMeals = () => uni.switchTab({ url: '/pages/meals/index' });
 const goCreate = () => uni.navigateTo({ url: '/pages/meals/create' });
-const goCategories = () => uni.navigateTo({ url: '/pages/categories/index' });
+const goAbout = () => uni.navigateTo({ url: '/pages/mine/about' });
 const goDish = (id: string) => uni.navigateTo({ url: `/pages/dishes/detail?id=${id}` });
 const goMeal = (id: string) => uni.navigateTo({ url: `/pages/meals/detail?id=${id}` });
 </script>

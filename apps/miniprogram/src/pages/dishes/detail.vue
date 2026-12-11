@@ -87,14 +87,6 @@
         <view class="footer-placeholder" />
       </view>
 
-      <view v-if="dish.canEdit" class="footer-bar">
-        <view class="btn btn--ghost flex1" hover-class="btn--hover" @tap="goEdit">
-          <text>编辑菜品</text>
-        </view>
-        <view class="btn btn--danger flex1" hover-class="btn--hover" @tap="handleDelete">
-          <text>删除</text>
-        </view>
-      </view>
     </template>
   </view>
 </template>
@@ -102,7 +94,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
-import { deleteDish, getDish } from '@/api/dish';
+import { getDish } from '@/api/dish';
 import type { DishDetail } from '@/types';
 import {
   DIFFICULTY_TEXT,
@@ -136,23 +128,7 @@ async function load() {
   }
 }
 
-function goEdit() {
-  uni.navigateTo({ url: `/pages/dishes/edit?id=${dishId.value}` });
-}
 
-function handleDelete() {
-  uni.showModal({
-    title: '删除菜品',
-    content: `确定删除「${dish.value?.name}」吗？历史菜单不受影响。`,
-    confirmColor: '#D95C52',
-    success: async (res) => {
-      if (!res.confirm) return;
-      await deleteDish(dishId.value);
-      uni.showToast({ title: '已删除', icon: 'success' });
-      setTimeout(() => uni.navigateBack(), 600);
-    },
-  });
-}
 </script>
 
 <style lang="scss" scoped>

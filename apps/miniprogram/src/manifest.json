@@ -1,9 +1,9 @@
 {
-  "name": "个人菜谱与点菜记录",
+  "name": "点菜清单",
   "appid": "",
-  "description": "个人菜谱管理与点菜记录工具",
-  "versionName": "1.0.5",
-  "versionCode": "105",
+  "description": "内置菜谱与结构化点菜记录工具",
+  "versionName": "1.1.0",
+  "versionCode": "110",
   "transformPx": false,
   "app-plus": {
     "usingComponents": true,

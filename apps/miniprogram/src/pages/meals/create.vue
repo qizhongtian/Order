@@ -1,17 +1,11 @@
 <template>
   <view class="page create">
-    <view class="form-card">
-      <view class="form-item">
-        <text class="form-label form-label--required">记录标题</text>
-        <input
-          v-model="form.title"
-          class="form-input"
-          placeholder="例如：周末晚餐"
-          placeholder-class="form-placeholder"
-          maxlength="30"
-        />
-      </view>
+    <view class="card intro">
+      <text class="intro-title">新建点菜记录</text>
+      <text class="intro-desc">使用内置菜谱，只记录菜品和份数，不生成自由文本或图片内容。</text>
+    </view>
 
+    <view class="form-card">
       <view class="form-item">
         <text class="form-label">用餐类型</text>
         <view class="chips chips--right">
@@ -61,65 +55,15 @@
           </view>
         </picker>
       </view>
-
-      <view class="form-item">
-        <text class="form-label">用餐地点</text>
-        <input
-          v-model="form.location"
-          class="form-input"
-          placeholder="例如：家里餐桌（选填）"
-          placeholder-class="form-placeholder"
-          maxlength="30"
-        />
-      </view>
-
-      <view class="form-item">
-        <text class="form-label">每道菜上限</text>
-        <input
-          v-model="form.maxPerDish"
-          class="form-input"
-          type="number"
-          placeholder="20"
-          placeholder-class="form-placeholder"
-        />
-        <text class="unit">份</text>
-      </view>
-
-
     </view>
 
     <view class="section">
       <view class="section-head">
-        <text class="section-title">备注</text>
+        <text class="section-title">记录内容</text>
       </view>
-      <view class="form-card">
-        <textarea
-          v-model="form.description"
-          class="textarea"
-          placeholder="想说的话，例如：天气转凉，想吃点热乎的"
-          placeholder-class="form-placeholder"
-          maxlength="200"
-        />
-      </view>
-    </view>
-
-    <view class="section">
-      <view class="section-head">
-        <text class="section-title">候选菜品</text>
-        <text class="add" @tap="pickDishes">
-          {{ pickedDishes.length ? '重新选择' : '去选择' }}
-        </text>
-      </view>
-      <view class="form-card">
-        <view v-if="!pickedDishes.length" class="empty-line">
-          <text>不选也可以，默认从我的菜谱中选择</text>
-        </view>
-        <view v-else class="picked">
-          <view v-for="dish in pickedDishes" :key="dish.id" class="picked-chip">
-            <text>{{ dish.name }}</text>
-            <text class="picked-del" @tap="removePicked(dish.id)">✕</text>
-          </view>
-        </view>
+      <view class="form-card info-card">
+        <text class="info-title">全部内置菜谱可选</text>
+        <text class="info-desc">你只需要选择菜品和份数，记录会自动保存。</text>
       </view>
     </view>
 
@@ -131,7 +75,7 @@
       </view>
       <view
         class="btn btn--primary flex2"
-        :class="{ 'btn--disabled': !form.title.trim() || submitting }"
+        :class="{ 'btn--disabled': submitting }"
         hover-class="btn--hover"
         @tap="submit"
       >
@@ -148,11 +92,9 @@ import { createMeal, publishMeal } from '@/api/meal';
 import { useFamilyStore } from '@/stores/family';
 import { MEAL_TYPE_TEXT, weekdayText } from '@/utils/format';
 
-const PICK_KEY = 'fm_picked_dishes';
-
 const familyStore = useFamilyStore();
-
 const mealTypeOptions = Object.entries(MEAL_TYPE_TEXT).map(([value, label]) => ({ value, label }));
+const submitting = ref(false);
 
 function pad(n: number) {
   return String(n).padStart(2, '0');
@@ -166,27 +108,15 @@ const tomorrow = new Date(Date.now() + 24 * 3600 * 1000);
 const today = new Date();
 
 const form = reactive({
-  title: '',
   mealType: 'DINNER',
   mealDate: dateStr(tomorrow),
   mealTime: '18:30',
   deadlineDate: dateStr(today),
   deadlineTime: '21:00',
-  location: '',
-  description: '',
-  maxPerDish: '20',
 });
-
-const pickedDishes = ref<{ id: string; name: string }[]>([]);
-const submitting = ref(false);
 
 onShow(async () => {
   await familyStore.ensure();
-  const raw = uni.getStorageSync(PICK_KEY);
-  if (Array.isArray(raw)) {
-    pickedDishes.value = raw;
-    uni.removeStorageSync(PICK_KEY);
-  }
 });
 
 function onDateChange(e: any) {
@@ -202,21 +132,9 @@ function onDeadlineTimeChange(e: any) {
   form.deadlineTime = e.detail.value;
 }
 
-function pickDishes() {
-  uni.setStorageSync(
-    'fm_pick_context',
-    JSON.stringify({ mode: 'pick', selected: pickedDishes.value.map((d) => d.id) }),
-  );
-  uni.navigateTo({ url: '/pages/meals/select' });
-}
-
-function removePicked(id: string) {
-  pickedDishes.value = pickedDishes.value.filter((d) => d.id !== id);
-}
 
 async function submit() {
-  if (!form.title.trim() || submitting.value) return;
-
+  if (submitting.value) return;
   const deadline = new Date(`${form.deadlineDate}T${form.deadlineTime}:00`);
   if (deadline.getTime() < Date.now()) {
     uni.showToast({ title: '截止时间不能早于现在', icon: 'none' });
@@ -226,16 +144,12 @@ async function submit() {
   submitting.value = true;
   try {
     const meal = await createMeal(familyStore.currentId, {
-      title: form.title.trim(),
       mealType: form.mealType,
       mealDate: form.mealDate,
       mealTime: form.mealTime,
-      location: form.location.trim() || undefined,
       deadlineAt: deadline.toISOString(),
-      description: form.description.trim() || undefined,
-      maxPerDish: Number(form.maxPerDish) || 20,
-      showOthers: false,
-      dishIds: pickedDishes.value.map((d) => d.id),
+      maxPerDish: 20,
+      dishIds: [],
     });
     await publishMeal(meal.id);
     uni.showToast({ title: '已发布', icon: 'success' });
@@ -259,6 +173,25 @@ function goBack() {
   padding-top: 24rpx;
 }
 
+.intro {
+  margin-bottom: 20rpx;
+}
+
+.intro-title {
+  display: block;
+  color: $c-text;
+  font-size: 32rpx;
+  font-weight: 700;
+}
+
+.intro-desc {
+  display: block;
+  margin-top: 10rpx;
+  color: $c-text-sub;
+  font-size: 23rpx;
+  line-height: 1.7;
+}
+
 .chips--right {
   flex: 1;
   justify-content: flex-end;
@@ -269,71 +202,21 @@ function goBack() {
   font-size: 24rpx;
 }
 
-.picker {
-  flex: 1;
+.info-card {
   display: flex;
-  align-items: center;
-  justify-content: flex-end;
-
-  &--inline {
-    flex: none;
-  }
+  flex-direction: column;
+  gap: 8rpx;
 }
 
-.unit {
-  margin-left: 12rpx;
-  font-size: 26rpx;
-  color: $c-text-sub;
-}
-
-.switch-wrap {
-  flex: 1;
-  display: flex;
-  justify-content: flex-end;
-}
-
-.textarea {
-  width: 100%;
-  min-height: 130rpx;
-  padding: 24rpx 0;
-  font-size: 28rpx;
+.info-title {
   color: $c-text;
-  line-height: 1.7;
+  font-size: 27rpx;
+  font-weight: 600;
 }
 
-.empty-line {
-  padding: 32rpx 0;
-  font-size: 24rpx;
-  color: $c-text-light;
-  text-align: center;
-}
-
-.picked {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14rpx;
-  padding: 24rpx 0;
-}
-
-.picked-chip {
-  display: flex;
-  align-items: center;
-  padding: 10rpx 20rpx;
-  border-radius: $r-pill;
-  background: $c-primary-soft;
-  color: $c-primary;
-  font-size: 24rpx;
-}
-
-.picked-del {
-  margin-left: 10rpx;
-  font-size: 20rpx;
-  opacity: 0.7;
-}
-
-.add {
-  font-size: 24rpx;
-  color: $c-primary;
+.info-desc {
+  color: $c-text-sub;
+  font-size: 22rpx;
 }
 
 .flex1 {

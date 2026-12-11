@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHmac, randomInt } from 'crypto';
+import { BUILTIN_DISHES } from '../../common/builtin-dishes';
 import { DEFAULT_CATEGORIES } from '../../common/constants';
 import { AuditService } from '../../common/services/audit.service';
 import { FamilyAccessService } from '../../common/services/family-access.service';
@@ -44,10 +45,71 @@ export class FamiliesService {
       where: { ownerUserId: userId, name: PERSONAL_SPACE_NAME },
       orderBy: { createdAt: 'asc' },
     });
-    if (personal) return this.detail(personal.id, userId);
+    if (personal) {
+      await this.ensureBuiltinDishes(personal.id, userId);
+      return this.detail(personal.id, userId);
+    }
 
     const created = await this.create(userId, { name: PERSONAL_SPACE_NAME });
+    await this.ensureBuiltinDishes(created.id, userId);
     return this.detail(created.id, userId);
+  }
+
+  /** 写入固定内置菜谱；可重复调用，不会重复插入。 */
+  private async ensureBuiltinDishes(familyId: string, userId: string) {
+    const [categories, existing] = await Promise.all([
+      this.prisma.dishCategory.findMany({ where: { familyId, status: 'ACTIVE' } }),
+      this.prisma.dish.findMany({
+        where: { familyId, status: 'ACTIVE' },
+        select: { name: true },
+      }),
+    ]);
+    const categoryMap = new Map(categories.map((category) => [category.name, category.id]));
+    const existingNames = new Set(existing.map((dish) => dish.name));
+    const base = (this.config.get<string>('PUBLIC_BASE_URL') || 'http://localhost:3000').replace(
+      /\/$/,
+      '',
+    );
+
+    for (const definition of BUILTIN_DISHES) {
+      if (existingNames.has(definition.name)) continue;
+      const categoryId = categoryMap.get(definition.categoryName);
+      if (!categoryId) continue;
+      const coverImage = `${base}/static/seed/${definition.image}`;
+      await this.prisma.dish.create({
+        data: {
+          familyId,
+          categoryId,
+          name: definition.name,
+          coverImage,
+          description: definition.description,
+          dishType: definition.dishType,
+          difficulty: 'EASY',
+          cookingMinutes: definition.cookingMinutes,
+          suitablePeople: definition.suitablePeople,
+          spicyLevel: definition.spicyLevel,
+          status: 'ACTIVE',
+          createdBy: userId,
+          images: {
+            create: [{ familyId, imageUrl: coverImage, sortOrder: 0 }],
+          },
+          ingredients: {
+            create: definition.ingredients.map((ingredient, sortOrder) => ({
+              name: ingredient.name,
+              quantity: ingredient.quantity || null,
+              unit: ingredient.unit || null,
+              sortOrder,
+            })),
+          },
+          steps: {
+            create: definition.steps.map((description, index) => ({
+              stepNo: index + 1,
+              description,
+            })),
+          },
+        },
+      });
+    }
   }
   /** 创建家庭：创建者自动成为 OWNER，同时初始化默认分类 */
   async create(userId: string, dto: CreateFamilyDto) {

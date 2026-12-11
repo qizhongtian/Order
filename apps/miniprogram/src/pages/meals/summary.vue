@@ -14,7 +14,7 @@
           <text class="sub">
             {{ formatFullDate(data.meal.mealDate) }}
             <text v-if="data.meal.mealTime"> · {{ data.meal.mealTime }}</text>
-            <text v-if="data.meal.location"> · {{ data.meal.location }}</text>
+
           </text>
 
           <view class="stats">
@@ -67,9 +67,7 @@
             </view>
 
 
-            <view v-if="dish.notes.length" class="notes">
-              <text v-for="(note, i) in dish.notes" :key="i" class="note">· {{ note }}</text>
-            </view>
+
           </view>
         </view>
 
