@@ -20,6 +20,14 @@ export class DishesService {
     private readonly audit: AuditService,
   ) {}
 
+  async listMenuTemplates() {
+    return this.prisma.builtinMenu.findMany({
+      where: { status: 'ACTIVE' },
+      orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+      include: { items: { orderBy: { sortOrder: 'asc' } } },
+    });
+  }
+
   async list(familyId: string, userId: string, query: QueryDishesDto) {
     await this.access.assertMember(familyId, userId);
 

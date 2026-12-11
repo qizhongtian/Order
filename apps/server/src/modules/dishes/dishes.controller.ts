@@ -10,6 +10,12 @@ import { QueryDishesDto } from './dto/dish.dto';
 export class DishesController {
   constructor(private readonly dishesService: DishesService) {}
 
+  @Get('menu-templates')
+  @ApiOperation({ summary: '内置菜单模板列表' })
+  menuTemplates() {
+    return this.dishesService.listMenuTemplates();
+  }
+
   @Get('families/:familyId/dishes')
   @ApiOperation({ summary: '内置菜谱列表（只读）' })
   list(

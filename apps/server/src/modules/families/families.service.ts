@@ -8,6 +8,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { createHmac, randomInt } from 'crypto';
 import { BUILTIN_DISHES } from '../../common/builtin-dishes';
+import { BUILTIN_MENUS } from '../../common/builtin-menus';
 import { DEFAULT_CATEGORIES } from '../../common/constants';
 import { AuditService } from '../../common/services/audit.service';
 import { FamilyAccessService } from '../../common/services/family-access.service';
@@ -39,6 +40,7 @@ export class FamiliesService {
 
   /** 获取或创建当前用户的独立个人菜谱空间（仅本人可见） */
   async ensurePersonal(userId: string) {
+    await this.ensureBuiltinMenus();
     // 个人版服务可能与多人版共用数据库，必须只复用带个人标记名称的空间，
     // 不能把用户已有的家庭空间误当成个人空间。
     const personal = await this.prisma.family.findFirst({
@@ -55,8 +57,69 @@ export class FamiliesService {
     return this.detail(created.id, userId);
   }
 
+  /** 写入全局内置菜单模板：双人餐、家庭餐、早餐和轻食套餐。 */
+  private async ensureBuiltinMenus() {
+    const count = await this.prisma.builtinMenu.count();
+    if (count >= BUILTIN_MENUS.length) return;
+
+    for (let index = 0; index < BUILTIN_MENUS.length; index += 1) {
+      const menu = BUILTIN_MENUS[index];
+      const record = await this.prisma.builtinMenu.upsert({
+        where: { name: menu.name },
+        update: {
+          description: menu.description,
+          mealType: menu.mealType,
+          suitablePeople: menu.suitablePeople,
+          sortOrder: index,
+          status: 'ACTIVE',
+        },
+        create: {
+          name: menu.name,
+          description: menu.description,
+          mealType: menu.mealType,
+          suitablePeople: menu.suitablePeople,
+          sortOrder: index,
+          status: 'ACTIVE',
+        },
+      });
+      await this.prisma.builtinMenuItem.deleteMany({ where: { menuId: record.id } });
+      await this.prisma.builtinMenuItem.createMany({
+        data: menu.dishNames.map((dishName, sortOrder) => ({
+          menuId: record.id,
+          dishName,
+          quantity: 1,
+          sortOrder,
+        })),
+      });
+    }
+  }
+
+  /** 补齐内置分类，避免旧个人空间缺少新菜系。 */
+  private async ensureBuiltinCategories(familyId: string) {
+    const existing = await this.prisma.dishCategory.findMany({
+      where: { familyId },
+      select: { name: true },
+    });
+    const existingNames = new Set(existing.map((category) => category.name));
+    const missing = DEFAULT_CATEGORIES.filter((category) => !existingNames.has(category.name));
+    if (!missing.length) return;
+
+    await this.prisma.dishCategory.createMany({
+      data: missing.map((category) => ({
+        familyId,
+        name: category.name,
+        icon: category.icon,
+        color: category.color,
+        sortOrder: DEFAULT_CATEGORIES.findIndex((item) => item.name === category.name),
+        isDefault: true,
+      })),
+    });
+  }
+
   /** 写入固定内置菜谱；可重复调用，不会重复插入。 */
   private async ensureBuiltinDishes(familyId: string, userId: string) {
+    await this.ensureBuiltinCategories(familyId);
+
     const [categories, existing] = await Promise.all([
       this.prisma.dishCategory.findMany({ where: { familyId, status: 'ACTIVE' } }),
       this.prisma.dish.findMany({
@@ -66,50 +129,71 @@ export class FamiliesService {
     ]);
     const categoryMap = new Map(categories.map((category) => [category.name, category.id]));
     const existingNames = new Set(existing.map((dish) => dish.name));
+    const missing = BUILTIN_DISHES.filter(
+      (dish) => !existingNames.has(dish.name) && categoryMap.has(dish.categoryName),
+    );
+    if (!missing.length) return;
+
     const base = (this.config.get<string>('PUBLIC_BASE_URL') || 'http://localhost:3000').replace(
       /\/$/,
       '',
     );
+    const coverImageOf = (dish: (typeof BUILTIN_DISHES)[number]) =>
+      dish.image ? `${base}/static/seed/${dish.image}` : null;
 
-    for (const definition of BUILTIN_DISHES) {
-      if (existingNames.has(definition.name)) continue;
-      const categoryId = categoryMap.get(definition.categoryName);
-      if (!categoryId) continue;
-      const coverImage = `${base}/static/seed/${definition.image}`;
-      await this.prisma.dish.create({
-        data: {
-          familyId,
-          categoryId,
-          name: definition.name,
-          coverImage,
-          description: definition.description,
-          dishType: definition.dishType,
-          difficulty: 'EASY',
-          cookingMinutes: definition.cookingMinutes,
-          suitablePeople: definition.suitablePeople,
-          spicyLevel: definition.spicyLevel,
-          status: 'ACTIVE',
-          createdBy: userId,
-          images: {
-            create: [{ familyId, imageUrl: coverImage, sortOrder: 0 }],
-          },
-          ingredients: {
-            create: definition.ingredients.map((ingredient, sortOrder) => ({
-              name: ingredient.name,
-              quantity: ingredient.quantity || null,
-              unit: ingredient.unit || null,
-              sortOrder,
-            })),
-          },
-          steps: {
-            create: definition.steps.map((description, index) => ({
-              stepNo: index + 1,
-              description,
-            })),
-          },
-        },
-      });
-    }
+    await this.prisma.dish.createMany({
+      data: missing.map((dish) => ({
+        familyId,
+        categoryId: categoryMap.get(dish.categoryName)!,
+        name: dish.name,
+        coverImage: coverImageOf(dish),
+        description: dish.description,
+        dishType: dish.dishType,
+        difficulty: dish.difficulty || 'EASY',
+        cookingMinutes: dish.cookingMinutes,
+        suitablePeople: dish.suitablePeople,
+        spicyLevel: dish.spicyLevel,
+        status: 'ACTIVE',
+        createdBy: userId,
+      })),
+    });
+
+    const created = await this.prisma.dish.findMany({
+      where: { familyId, name: { in: missing.map((dish) => dish.name) }, status: 'ACTIVE' },
+      select: { id: true, name: true },
+    });
+    const dishIdByName = new Map(created.map((dish) => [dish.name, dish.id]));
+
+    const images = missing
+      .filter((dish) => !!dish.image)
+      .map((dish) => ({
+        dishId: dishIdByName.get(dish.name)!,
+        familyId,
+        imageUrl: coverImageOf(dish)!,
+        sortOrder: 0,
+      }))
+      .filter((image) => !!image.dishId);
+    if (images.length) await this.prisma.dishImage.createMany({ data: images });
+
+    const ingredients = missing.flatMap((dish) =>
+      dish.ingredients.map((ingredient, sortOrder) => ({
+        dishId: dishIdByName.get(dish.name)!,
+        name: ingredient.name,
+        quantity: ingredient.quantity || null,
+        unit: ingredient.unit || null,
+        sortOrder,
+      })),
+    ).filter((ingredient) => !!ingredient.dishId);
+    if (ingredients.length) await this.prisma.dishIngredient.createMany({ data: ingredients });
+
+    const steps = missing.flatMap((dish) =>
+      dish.steps.map((description, index) => ({
+        dishId: dishIdByName.get(dish.name)!,
+        stepNo: index + 1,
+        description,
+      })),
+    ).filter((step) => !!step.dishId);
+    if (steps.length) await this.prisma.dishStep.createMany({ data: steps });
   }
   /** 创建家庭：创建者自动成为 OWNER，同时初始化默认分类 */
   async create(userId: string, dto: CreateFamilyDto) {

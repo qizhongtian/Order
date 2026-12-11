@@ -185,6 +185,37 @@ model DishStep {
   @@map("dish_steps")
 }
 
+model BuiltinMenu {
+  id              String            @id @default(uuid())
+  name            String            @unique
+  description     String
+  mealType        String            @default("DINNER")
+  suitablePeople  Int               @default(2)
+  sortOrder       Int               @default(0)
+  status          String            @default("ACTIVE")
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  items BuiltinMenuItem[]
+
+  @@index([status, sortOrder])
+  @@map("builtin_menus")
+}
+
+model BuiltinMenuItem {
+  id        String @id @default(uuid())
+  menuId    String
+  dishName  String
+  quantity  Int    @default(1)
+  sortOrder Int    @default(0)
+
+  menu BuiltinMenu @relation(fields: [menuId], references: [id], onDelete: Cascade)
+
+  @@unique([menuId, dishName])
+  @@index([menuId, sortOrder])
+  @@map("builtin_menu_items")
+}
+
 model Meal {
   id          String    @id @default(uuid())
   familyId    String
