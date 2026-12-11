@@ -45,7 +45,7 @@
     </view>
 
     <view class="version">
-      <text>点菜清单 v1.1.2</text>
+      <text>点菜清单 v1.1.3</text>
     </view>
   </view>
 </template>
