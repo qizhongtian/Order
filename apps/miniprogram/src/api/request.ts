@@ -27,6 +27,11 @@ interface RawResponse {
   body: any;
 }
 
+function compactData(data?: Record<string, any>) {
+  if (!data) return undefined;
+  return Object.fromEntries(Object.entries(data).filter(([, value]) => value !== undefined));
+}
+
 function toast(message: string) {
   uni.showToast({ title: message, icon: 'none', duration: 2000 });
 }
@@ -61,7 +66,7 @@ function send(options: RequestOptions, token: string): Promise<RawResponse> {
         path: `/api/v1${options.url}`,
         method,
         header: { 'X-WX-SERVICE': CLOUD_RUN.service, ...header },
-        data: options.data,
+        data: compactData(options.data),
         success: (res: any) => resolve({ statusCode: res.statusCode, body: res.data }),
         fail: () => reject(new ApiError('网络连接失败，请检查网络后重试', 'NETWORK_ERROR')),
       });
@@ -72,7 +77,7 @@ function send(options: RequestOptions, token: string): Promise<RawResponse> {
     uni.request({
       url: API_BASE_URL + options.url,
       method,
-      data: options.data,
+      data: compactData(options.data),
       timeout: 15000,
       header,
       success: (res) => resolve({ statusCode: res.statusCode, body: res.data }),
